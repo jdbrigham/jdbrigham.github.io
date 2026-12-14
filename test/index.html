@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>Pocket Cyclorama</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, -apple-system, sans-serif
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: #101715;
+            color: #f3f5f2
+        }
+
+        main {
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column
+        }
+
+        .viewer {
+            position: relative;
+            flex: 1;
+            min-height: 55dvh;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            background: linear-gradient(145deg, #32463f, #14231f)
+        }
+
+        .viewer img {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: opacity .15s
+        }
+
+        .placeholder {
+            padding: 2rem;
+            text-align: center;
+            color: #d4e4db
+        }
+
+        .placeholder strong {
+            display: block;
+            font-size: clamp(2.5rem, 10vw, 5rem);
+            font-weight: 300
+        }
+
+        .placeholder small {
+            display: block;
+            margin-top: 1rem;
+            opacity: .8
+        }
+
+        .badge {
+            position: absolute;
+            top: max(16px, env(safe-area-inset-top));
+            left: 16px;
+            background: #101715b8;
+            border-radius: 20px;
+            padding: 7px 12px;
+            font-size: 12px
+        }
+
+        .bottom {
+            padding: 18px 20px max(24px, env(safe-area-inset-bottom));
+            background: #17221e
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px
+        }
+
+        button {
+            border: 0;
+            border-radius: 10px;
+            background: #b6e2c8;
+            color: #102218;
+            padding: 12px 16px;
+            font-weight: 750;
+            font-size: 15px
+        }
+
+        button.secondary {
+            background: #33473d;
+            color: #fff
+        }
+
+        button:focus-visible,
+        input:focus-visible {
+            outline: 3px solid #fff;
+            outline-offset: 3px
+        }
+
+        .status {
+            font-size: 13px;
+            color: #c3d0c9;
+            margin: 12px 0;
+            min-height: 2.5em
+        }
+
+        .index {
+            font-variant-numeric: tabular-nums;
+            font-weight: 700
+        }
+
+        input {
+            width: 100%;
+            accent-color: #b6e2c8
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #a7b7ae;
+            margin: 7px 0 0
+        }
+
+        h1 {
+            font-size: 17px;
+            margin: 0 0 12px;
+            font-weight: 600
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <div class="viewer" aria-label="Current panorama photograph">
+            <div class="placeholder" id="placeholder"><strong id="fallbackNumber">01</strong><span
+                    id="fallbackName">IMG_0808.png</span><small>Place your photo alongside this HTML file</small></div>
+            <img id="photo" alt="Cyclorama photograph" hidden>
+            <div class="badge" id="badge">Photo 01 / 08</div>
+        </div>
+        <div class="bottom">
+            <h1>Pocket Cyclorama</h1>
+            <div class="row"><button id="enable" type="button">Enable phone rotation</button><button id="recenter"
+                    type="button" class="secondary">Recenter</button><span class="index" id="angle">0°</span></div>
+            <p class="status" id="status" aria-live="polite">Start with photo 1. Tap Enable, then turn your phone left
+                or right while holding it upright.</p><label for="manual">Manual preview / fallback</label><input
+                id="manual" type="range" min="0" max="359" step="1" value="0">
+            <p class="hint">Each 45° turn selects another photograph. The starting direction is calibrated when you
+                enable rotation or tap Recenter.</p>
+        </div>
+    </main>
+    <script>
+        (() => {
+            'use strict';
+            // Replace these names with your photographs, in clockwise viewing order.
+            const photos = ['photos/IMG_0808.png', 'IMG_0809.png', 'IMG_0810.png', 'IMG_0811.png', 'IMG_0812.png', 'IMG_0813.png', 'IMG_0814.png', 'IMG_0815.png'];
+            const el = id => document.getElementById(id), image = el('photo'), status = el('status'), manual = el('manual');
+            let active = -1, heading = null, origin = null, enabled = false, received = false, mode = 'manual', lastHeading = null;
+            const wrap = a => ((a % 360) + 360) % 360;
+            const signed = a => ((a + 540) % 360) - 180;
+            function show(index) { index = (index + photos.length) % photos.length; if (index === active) return; active = index; const name = photos[index]; el('badge').textContent = `Photo ${String(index + 1).padStart(2, '0')} / ${String(photos.length).padStart(2, '0')}`; el('fallbackNumber').textContent = String(index + 1).padStart(2, '0'); el('fallbackName').textContent = name; image.hidden = true; el('placeholder').hidden = false; image.onload = () => { if (active === index) { image.hidden = false; el('placeholder').hidden = true } }; image.onerror = () => { if (active === index) { image.hidden = true; el('placeholder').hidden = false } }; image.src = name; image.alt = `Cyclorama photograph ${index + 1}`; }
+            function displayAngle(a) { const degrees = wrap(a); el('angle').textContent = `${Math.round(degrees)}°`; manual.value = Math.round(degrees) % 360; show(Math.floor((degrees + 180 / photos.length) / (360 / photos.length)) % photos.length); }
+            function onOrientation(e) {
+                let value = null;
+                // On iPhone, the compass heading measures clockwise from north. Alpha is a fallback.
+                if (Number.isFinite(e.webkitCompassHeading)) value = e.webkitCompassHeading;
+                else if (Number.isFinite(e.alpha)) value = wrap(360 - e.alpha);
+                if (value === null) return;
+                lastHeading = value; received = true;
+                if (!enabled) return;
+                if (origin === null) { origin = value; status.textContent = 'Rotation active. Turn your phone to browse the panorama.'; }
+                const delta = signed(value - origin); heading = delta; mode = 'sensor'; displayAngle(delta);
+            }
+            window.addEventListener('deviceorientation', onOrientation);
+            el('enable').addEventListener('click', async () => {
+                if (!window.isSecureContext) { status.textContent = 'Motion sensors require HTTPS. Open this page from an HTTPS website, such as GitHub Pages.'; return; }
+                if (!('DeviceOrientationEvent' in window)) { status.textContent = 'Device orientation is unavailable in this browser. Use the preview slider.'; return; }
+                try {
+                    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+                        const permission = await DeviceOrientationEvent.requestPermission();
+                        if (permission !== 'granted') { status.textContent = 'Motion permission was not granted. Use the preview slider or try again.'; return; }
+                    }
+                    enabled = true; origin = null; received = false; status.textContent = 'Permission granted. Hold the phone upright and rotate it. Waiting for orientation data…';
+                    setTimeout(() => { if (enabled && !received) status.textContent = 'No orientation readings yet. Check Safari motion settings, or use the preview slider.' }, 2500);
+                } catch (err) { status.textContent = `Could not enable orientation: ${err.message || 'permission error'}`; }
+            });
+            el('recenter').addEventListener('click', () => { if (enabled && lastHeading !== null) { origin = lastHeading; heading = 0; displayAngle(0); status.textContent = 'Recentered: current direction is photo 1.' } else { manual.value = 0; displayAngle(0); status.textContent = 'Preview reset to photo 1.' } });
+            manual.addEventListener('input', () => { enabled = false; mode = 'manual'; displayAngle(Number(manual.value)); status.textContent = 'Manual preview. Tap Enable phone rotation to return to motion control.' });
+            show(0);
+        })();
+    </script>
+</body>
+
+</html>
