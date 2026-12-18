@@ -1,288 +1,165 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-	<title>Secret Santa History</title>
+    <title>Secret Santa History</title>
     <link rel="stylesheet" href="style.css">
-    <link rel="shortcut icon" type="image/png" href="img/3697290.png"/>
+    <link rel="shortcut icon" type="image/png" href="img/3697290.png" />
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-	
+
 </head>
 
 <body>
-    
-<div class='years'>
-    <input id='2019' class='myYears' type="checkbox" value='2019'>
-    <label>2019</label>
-    <input  id='2020' class='myYears'  type="checkbox" value='2020'>
-    <label>2020</label>
-    <input id='2021'  class='myYears'  type="checkbox" value='2021'>
-    <label>2021</label>
-    <input id='2022' class='myYears'  type="checkbox" value='2022'>
-    <label>2022</label>
-    <input id='2023' class='myYears'  type="checkbox" value='2023'>
-    <label>2023</label>
-	<input id='2024' class='myYears'  type="checkbox" value='2024'>
-    <label>2024</label>
-    <a href='guessing'>2025</a>
-</div>
-    <a href='guessing'><img id='tree' src="img/noun-christmas-tree-8206798.png" /></a>
-<div id="chart">
-  <svg viewBox="0 0 800 300" width="100%" height="100%">
 
-      
-<!--2019 exchanges (pasted) test -->
-    <line class='connections y2019' id="2019a" stroke-width="2" x1="160" y1="-130" x2="639" y2="270" pathLength="100"></line>
-    <line class='connections y2019' id="2019c" stroke-width="2" x1="160" y1="-30" x2="639" y2="-130" pathLength="100"></line>
-    <line class='connections y2019' id="2019d" stroke-width="2" x1="160" y1="22" x2="639" y2="320" pathLength="100"></line>
-    <line class='connections y2019' id="2019e" stroke-width="2" x1="160" y1="70" x2="639" y2="170" pathLength="100"></line>
-    <line class='connections y2019' id="2019f" stroke-width="2" x1="160" y1="125" x2="639" y2="20" pathLength="100"></line>
-    <line class='connections y2019' id="2019g" stroke-width="2" x1="160" y1="170" x2="639" y2="420" pathLength="100"></line>
-    <line class='connections y2019' id="2019h" stroke-width="2" x1="160" y1="220" x2="639" y2="70" pathLength="100"></line>
-    <line class='connections y2019' id="2019i" stroke-width="2" x1="160" y1="270" x2="639" y2="220" pathLength="100"></line>
-    <line class='connections y2019' id="2019j" stroke-width="2" x1="160" y1="320" x2="639" y2="-30" pathLength="100"></line>
-    <line class='connections y2019' id="2019k" stroke-width="2" x1="160" y1="370" x2="639" y2="120" pathLength="100"></line>
-    <line class='connections y2019' id="2019l" stroke-width="2" x1="160" y1="420" x2="639" y2="370" pathLength="100"></line>
-      
-    <!--2020 exchanges (pasted) -->
-    <line class='connections y2020' id="2020a" stroke-width="2" x1="160" y1="-130" x2="639" y2="370" pathLength="100"></line>
-    <line class='connections y2020' id="2020b" stroke-width="2" x1="160" y1="-80" x2="639" y2="-130" pathLength="100"></line>
-    <line class='connections y2020' id="2020c" stroke-width="2" x1="160" y1="-30" x2="639" y2="120" pathLength="100"></line>
-    <line class='connections y2020' id="2020d" stroke-width="2" x1="160" y1="22" x2="639" y2="-75" pathLength="100"></line>
-    <line class='connections y2020' id="2020e" stroke-width="2" x1="160" y1="70" x2="639" y2="-30" pathLength="100"></line>
-    <line class='connections y2020' id="2020f" stroke-width="2" x1="160" y1="125" x2="639" y2="220" pathLength="100"></line>
-    <line class='connections y2020' id="2020g" stroke-width="2" x1="160" y1="170" x2="639" y2="320" pathLength="100"></line>
-    <line class='connections y2020' id="2020h" stroke-width="2" x1="160" y1="220" x2="639" y2="270" pathLength="100"></line>
-    <line class='connections y2020' id="2020i" stroke-width="2" x1="160" y1="270" x2="639" y2="70" pathLength="100"></line>
-    <line class='connections y2020' id="2020j" stroke-width="2" x1="160" y1="320" x2="639" y2="20" pathLength="100"></line>
-    <line class='connections y2020' id="2020k" stroke-width="2" x1="160" y1="370" x2="639" y2="420" pathLength="100"></line>
-    <line class='connections y2020' id="2020l" stroke-width="2" x1="160" y1="420" x2="639" y2="170" pathLength="100"></line>
-    <!--2021 exchanges -->
-    <line class='connections y2021' id="2021a" stroke-width="2" x1="160" y1="-130" x2="639" y2="70" pathLength="100"></line>
-    <line class='connections y2021' id="2021b" stroke-width="2" x1="160" y1="-80" x2="639" y2="220" pathLength="100"></line>
-    <line class='connections y2021' id="2021c" stroke-width="2" x1="160" y1="-30" x2="639" y2="420" pathLength="100"></line>
-    <line class='connections y2021' id="2021d" stroke-width="2" x1="160" y1="22" x2="639" y2="120" pathLength="100"></line>
-    <line class='connections y2021' id="2021e" stroke-width="2" x1="160" y1="70" x2="639" y2="270" pathLength="100"></line>
-    <line class='connections y2021' id="2021f" stroke-width="2" x1="160" y1="125" x2="639" y2="-75" pathLength="100"></line>
-    <line class='connections y2021' id="2021g" stroke-width="2" x1="160" y1="170" x2="639" y2="370" pathLength="100"></line>
-    <line class='connections y2021' id="2021h" stroke-width="2" x1="160" y1="220" x2="639" y2="-30" pathLength="100"></line>
-    <line class='connections y2021' id="2021i" stroke-width="2" x1="160" y1="270" x2="639" y2="20" pathLength="100"></line>
-    <line class='connections y2021' id="2021j" stroke-width="2" x1="160" y1="320" x2="639" y2="170" pathLength="100"></line>
-    <line class='connections y2021' id="2021k" stroke-width="2" x1="160" y1="370" x2="639" y2="-130" pathLength="100"></line>
-    <line class='connections y2021' id="2021l" stroke-width="2" x1="160" y1="420" x2="639" y2="320" pathLength="100"></line>
-    <!--2022 exchanges -->
-    <line class='connections y2022' id="2022a" stroke-width="2" x1="160" y1="-130" x2="639" y2="220" pathLength="100"></line>
-    <line class='connections y2022' id="2022b" stroke-width="2" x1="160" y1="-80" x2="639" y2="370" pathLength="100"></line>
-    <line class='connections y2022' id="2022c" stroke-width="2" x1="160" y1="-30" x2="639" y2="20" pathLength="100"></line>
-    <line class='connections y2022' id="2022d" stroke-width="2" x1="160" y1="22" x2="639" y2="70" pathLength="100"></line>
-    <line class='connections y2022' id="2022e" stroke-width="2" x1="160" y1="70" x2="639" y2="120" pathLength="100"></line>
-    <line class='connections y2022' id="2022f" stroke-width="2" x1="160" y1="125" x2="639" y2="-30" pathLength="100"></line>
-    <line class='connections y2022' id="2022g" stroke-width="2" x1="160" y1="170" x2="639" y2="320" pathLength="100"></line>
-    <line class='connections y2022' id="2022h" stroke-width="2" x1="160" y1="220" x2="639" y2="420" pathLength="100"></line>
-    <line class='connections y2022' id="2022i" stroke-width="2" x1="160" y1="270" x2="639" y2="-130" pathLength="100"></line>
-    <line class='connections y2022' id="2022j" stroke-width="2" x1="160" y1="320" x2="639" y2="-75" pathLength="100"></line>
-    <line class='connections y2022' id="2022k" stroke-width="2" x1="160" y1="370" x2="639" y2="170" pathLength="100"></line>
-    <line class='connections y2022' id="2022l" stroke-width="2" x1="160" y1="420" x2="639" y2="270" pathLength="100"></line>
-      
-    <!--2023 exchanges -->
-	<!-- giver = Alison, receiver = Ron-->
-    <line class='connections y2023' id="2023a" stroke-width="2" x1="160" y1="-130" x2="639" y2="420" pathLength="100"></line>
-	<!-- giver = Astro, receiver = Jenny-->  
-    <line class='connections y2023' id="2023b" stroke-width="2" x1="160" y1="-80" x2="639" y2="70" pathLength="100"></line>
-	<!-- giver = Benjamin, receiver = Astro-->
-    <line class='connections y2023' id="2023c" stroke-width="2" x1="160" y1="-30" x2="639" y2="-75" pathLength="100"></line>
-	<!-- giver = Googie, receiver = Lily-->
-    <line class='connections y2023' id="2023d" stroke-width="2" x1="160" y1="22" x2="639" y2="270" pathLength="100"></line>
-	<!-- giver = Jenny, receiver = Katie-->
-    <line class='connections y2023' id="2023e" stroke-width="2" x1="160" y1="70" x2="639" y2="220" pathLength="100"></line>
-	<!-- giver = John, receiver = Roblyn-->
-    <line class='connections y2023' id="2023f" stroke-width="2" x1="160" y1="125" x2="639" y2="370" pathLength="100"></line>
-	<!-- giver = Kate, receiver = John-->
-    <line class='connections y2023' id="2023g" stroke-width="2" x1="160" y1="170" x2="639" y2="120" pathLength="100"></line>
-	<!-- giver = Katie, receiver = Kate-->
-    <line class='connections y2023' id="2023h" stroke-width="2" x1="160" y1="220" x2="639" y2="170" pathLength="100"></line>
-	<!-- giver = Lily, receiver = Googie-->
-    <line class='connections y2023' id="2023i" stroke-width="2" x1="160" y1="270" x2="639" y2="20" pathLength="100"></line>
-	<!-- giver = Peter, receiver = Alison -->
-    <line class='connections y2023' id="2023j" stroke-width="2" x1="160" y1="320" x2="639" y2="-130" pathLength="100"></line>
-	<!-- giver = Roblyn, receiver = Peter-->
-    <line class='connections y2023' id="2023k" stroke-width="2" x1="160" y1="370" x2="639" y2="320" pathLength="100"></line>
-	<!-- giver = Ron, receiver = Benjamin-->
-    <line class='connections y2023' id="2023l" stroke-width="2" x1="160" y1="420" x2="639" y2="-30" pathLength="100"></line>
-	  
-	  
-	  
-	<!--2024 exchanges -->
-	  
-	<!-- giver = Alison, receiver = Googie-->
-    <line class='connections y2024' id="2024a" stroke-width="2" x1="160" y1="-130" x2="639" y2="20" pathLength="100"></line>
-	  
-	<!-- giver = Astro, receiver = Benjamin-->  
-    <line class='connections y2024' id="2024b" stroke-width="2" x1="160" y1="-80" x2="639" y2="-30" pathLength="100"></line>
-	  
-	<!-- giver = Benjamin, receiver = Kate-->
-    <line class='connections y2024' id="2024c" stroke-width="2" x1="160" y1="-30" x2="639" y2="170" pathLength="100"></line>
-	  
-	<!-- giver = Googie, receiver = Roblyn-->
-    <line class='connections y2024' id="2024d" stroke-width="2" x1="160" y1="22" x2="639" y2="370" pathLength="100"></line>
-	  
-	<!-- giver = Jenny, receiver = Alison-->
-    <line class='connections y2024' id="2024e" stroke-width="2" x1="160" y1="70" x2="639" y2="-130" pathLength="100"></line>
-	  
-	<!-- giver = John, receiver = Jenny-->
-    <line class='connections y2024' id="2024f" stroke-width="2" x1="160" y1="125" x2="639" y2="70" pathLength="100"></line>
-	  
-	<!-- giver = Kate, receiver = Lily-->
-    <line class='connections y2024' id="2024g" stroke-width="2" x1="160" y1="170" x2="639" y2="270" pathLength="100"></line>
-	  
-	<!-- giver = Katie, receiver = Peter-->
-    <line class='connections y2024' id="2024h" stroke-width="2" x1="160" y1="220" x2="639" y2="320" pathLength="100"></line>
-	  
-	<!-- giver = Lily, receiver = John-->
-    <line class='connections y2024' id="2024i" stroke-width="2" x1="160" y1="270" x2="639" y2="120" pathLength="100"></line>
-	  
-	<!-- giver = Peter, receiver = Ron-->
-    <line class='connections y2024' id="2024j" stroke-width="2" x1="160" y1="320" x2="639" y2="420" pathLength="100"></line>
-	  
-	<!-- giver = Roblyn, receiver = Astro-->
-    <line class='connections y2024' id="2024k" stroke-width="2" x1="160" y1="370" x2="639" y2="-75" pathLength="100"></line>
-	  
-	<!-- giver = Ron, receiver = Katie-->
-    <line class='connections y2024' id="2024l" stroke-width="2" x1="160" y1="420" x2="639" y2="220" pathLength="100"></line>
-	  
-	<!-- Recipient key-->
-	<!--	Alison (y2="-130"),Astro (y2="-75"),Benjamin (y2="-30"),Googie (y2="20"),Jenny (y2="70"),John (y2="120"),Kate (y2="170"),Katie (y2="220"),Lily (y2="270"),Peter (y2="320"),Roblyn (y2="370"),Ron (y2="420")-->
-	  
-	  
-  </svg>
-    <div id='boxG1' class="boxLeft" style='left:40px; top:0px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox1">
-        </span>
-        Alison
+    <div class='years'>
+        <input id='2019' class='myYears' type="checkbox" value='2019'>
+        <label for="2019">2019</label>
+        <input id='2020' class='myYears' type="checkbox" value='2020'>
+        <label for="2020">2020</label>
+        <input id='2021' class='myYears' type="checkbox" value='2021'>
+        <label for="2021">2021</label>
+        <input id='2022' class='myYears' type="checkbox" value='2022'>
+        <label for="2022">2022</label>
+        <input id='2023' class='myYears' type="checkbox" value='2023'>
+        <label for="2023">2023</label>
+        <input id='2024' class='myYears' type="checkbox" value='2024'>
+        <label for="2024">2024</label>
+        <input id='2025' class='myYears' type="checkbox" value='2025'>
+        <label for="2025">2025</label>
     </div>
-    <div id='boxG2' class="boxLeft" style='left:40px; top:50px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox2" >
-        </span>
-        Astro
+
+    <div id="chart">
+        <svg viewBox="0 0 800 300" width="100%" height="100%">
+
+
+            <g id="connectionLayer"></g>
+
+
+        </svg>
+        <div id='boxG1' class="boxLeft" data-person="Alison" style='left:40px; top:0px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox1" data-person="Alison">
+            </span>
+            Alison
+        </div>
+        <div id='boxG2' class="boxLeft" data-person="Astro" style='left:40px; top:50px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox2" data-person="Astro">
+            </span>
+            Astro
+        </div>
+        <div id='boxG3' class="boxLeft" data-person="Benjamin" style='left:40px; top:100px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox3" data-person="Benjamin">
+            </span>
+            Benjamin
+        </div>
+        <div id='boxG4' class="boxLeft" data-person="Erika" style='left:40px; top:150px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox4" data-person="Erika">
+            </span>
+            Erika
+        </div>
+        <div id='boxG5' class="boxLeft" data-person="Googie" style='left:40px; top:200px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox5" data-person="Googie">
+            </span>
+            Googie
+        </div>
+        <div id='boxG6' class="boxLeft" data-person="Jenny" style='left:40px; top:250px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox6" data-person="Jenny">
+            </span>
+            Jenny
+        </div>
+        <div id='boxG7' class="boxLeft" data-person="John" style='left:40px; top:300px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox7" data-person="John">
+            </span>
+            John
+        </div>
+        <div id='boxG8' class="boxLeft" data-person="Kate" style='left:40px; top:350px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox8" data-person="Kate">
+            </span>
+            Kate
+        </div>
+        <div id='boxG9' class="boxLeft" data-person="Katie" style='left:40px; top:400px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox9" data-person="Katie">
+            </span>
+            Katie
+        </div>
+        <div id='boxG10' class="boxLeft" data-person="Lily" style='left:40px; top:450px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox10" data-person="Lily">
+            </span>
+            Lily
+        </div>
+        <div id='boxG11' class="boxLeft" data-person="Peter" style='left:40px; top:500px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox11" data-person="Peter">
+            </span>
+            Peter
+        </div>
+        <div id='boxG12' class="boxLeft" data-person="Roblyn" style='left:40px; top:550px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox12" data-person="Roblyn">
+            </span>
+            Roblyn
+        </div>
+        <div id='boxG13' class="boxLeft" data-person="Ron" style='left:40px; top:600px'>
+            <span class='checkboxes'>
+                <input type="checkbox" class="names" id="checkbox13" data-person="Ron">
+            </span>
+            Ron
+        </div>
+
+        <div id='boxR1' class="boxRight" data-person="Alison" style='left:640px; top:0px'>Alison</div>
+        <div id='boxR2' class="boxRight" data-person="Astro" style='left:640px; top:50px'>Astro</div>
+        <div id='boxR3' class="boxRight" data-person="Benjamin" style='left:640px; top:100px'>Benjamin</div>
+        <div id='boxR4' class="boxRight" data-person="Erika" style='left:640px; top:150px'>Erika</div>
+        <div id='boxR5' class="boxRight" data-person="Googie" style='left:640px; top:200px'>Googie</div>
+        <div id='boxR6' class="boxRight" data-person="Jenny" style='left:640px; top:250px'>Jenny</div>
+        <div id='boxR7' class="boxRight" data-person="John" style='left:640px; top:300px'>John</div>
+        <div id='boxR8' class="boxRight" data-person="Kate" style='left:640px; top:350px'>Kate</div>
+        <div id='boxR9' class="boxRight" data-person="Katie" style='left:640px; top:400px'>Katie</div>
+        <div id='boxR10' class="boxRight" data-person="Lily" style='left:640px; top:450px'>Lily</div>
+        <div id='boxR11' class="boxRight" data-person="Peter" style='left:640px; top:500px'>Peter</div>
+        <div id='boxR12' class="boxRight" data-person="Roblyn" style='left:640px; top:550px'>Roblyn</div>
+        <div id='boxR13' class="boxRight" data-person="Ron" style='left:640px; top:600px'>Ron</div>
+
+        <div class="recipient" data-person="Alison">?</div>
+        <div class="recipient" data-person="Astro">?</div>
+        <div class="recipient" data-person="Benjamin">?</div>
+        <div class="recipient" data-person="Erika">?</div>
+        <div class="recipient" data-person="Googie">?</div>
+        <div class="recipient" data-person="Jenny">?</div>
+        <div class="recipient" data-person="John">?</div>
+        <div class="recipient" data-person="Kate">?</div>
+        <div class="recipient" data-person="Katie">?</div>
+        <div class="recipient" data-person="Lily">?</div>
+        <div class="recipient" data-person="Peter">?</div>
+        <div class="recipient" data-person="Roblyn">?</div>
+        <div class="recipient" data-person="Ron">?</div>
+
+
     </div>
-    <div id='boxG3' class="boxLeft" style='left:40px; top:100px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox3" >
-        </span>
-        Benjamin
-    </div>
-    <div id='boxG4' class="boxLeft" style='left:40px; top:150px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox4" >
-        </span>
-        Googie
-    </div>
-    <div id='boxG5' class="boxLeft" style='left:40px; top:200px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox5" >
-        </span>
-        Jenny
-    </div>
-    <div id='boxG6' class="boxLeft" style='left:40px; top:250px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox6" >
-        </span>
-        John
-    </div>
-    <div id='boxG7' class="boxLeft" style='left:40px; top:300px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox7" >
-        </span>
-        Kate
-    </div>
-    <div id='boxG8' class="boxLeft" style='left:40px; top:350px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox8" >
-        </span>
-        Katie
-    </div>
-    <div id='boxG9' class="boxLeft" style='left:40px; top:400px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox9" >
-        </span>
-        Lily
-    </div>
-    <div id='boxG10' class="boxLeft" style='left:40px; top:450px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox10" >
-        </span>
-        Peter
-    </div>
-    <div id='boxG11' class="boxLeft" style='left:40px; top:500px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox11" >
-        </span>
-        Roblyn
-    </div>
-    <div id='boxG12' class="boxLeft" style='left:40px; top:550px'>
-        <span class='checkboxes'>
-        <input type="checkbox" class='names' id="checkbox12" >
-        </span>
-        Ron
-    </div>
-    
-    <div id='boxR1' class="boxRight" style='left:640px; top:0px'>Alison</div>
-    <div id='boxR2' class="boxRight" style='left:640px; top:50px'>Astro</div>
-    <div id='boxR3' class="boxRight" style='left:640px; top:100px'>Benjamin</div>
-    <div id='boxR4' class="boxRight" style='left:640px; top:150px'>Googie</div>
-    <div id='boxR5' class="boxRight" style='left:640px; top:200px'>Jenny</div>
-    <div id='boxR6' class="boxRight" style='left:640px; top:250px'>John</div>
-    <div id='boxR7' class="boxRight" style='left:640px; top:300px'>Kate</div>
-    <div id='boxR8' class="boxRight" style='left:640px; top:350px'>Katie</div>
-    <div id='boxR9' class="boxRight" style='left:640px; top:400px'>Lily</div>
-    <div id='boxR10' class="boxRight" style='left:640px; top:450px'>Peter</div>
-    <div id='boxR11' class="boxRight" style='left:640px; top:500px'>Roblyn</div>
-    <div id='boxR12' class="boxRight" style='left:640px; top:550px'>Ron</div>
-    
-    <div class='recipient' id='circleP1'>?</div>
-    <div class='recipient' id='circleP2'>?</div>
-    <div class='recipient' id='circleP3'>?</div>
-    <div class='recipient' id='circleP4'>?</div>
-    <div class='recipient' id='circleP5'>?</div>
-    <div class='recipient' id='circleP6'>?</div>
-    <div class='recipient' id='circleP7'>?</div>
-    <div class='recipient' id='circleP8'>?</div>
-    <div class='recipient' id='circleP9'>?</div>
-    <div class='recipient' id='circleP10'>?</div>
-    <div class='recipient' id='circleP11'>?</div>
-    <div class='recipient' id='circleP12'>?</div>
-    
-    <div id='boxY1' class="boxYears" style='left:750px; top:0px'>2020</div>
-    <div id='boxY2' class="boxYears" style='left:750px; top:50px'></div>
-    <div id='boxY3' class="boxYears" style='left:750px; top:100px'></div>
-    <div id='boxY4' class="boxYears" style='left:750px; top:150px'></div>
-    <div id='boxY5' class="boxYears" style='left:750px; top:200px'></div>
-    <div id='boxY6' class="boxYears" style='left:750px; top:250px'></div>
-    <div id='boxY7' class="boxYears" style='left:750px; top:300px'></div>
-    <div id='boxY8' class="boxYears" style='left:750px; top:350px'></div>
-    <div id='boxY9' class="boxYears" style='left:750px; top:400px'></div>
-    <div id='boxY10' class="boxYears" style='left:750px; top:450px'></div>
-    <div id='boxY11' class="boxYears" style='left:750px; top:500px'></div>
-    <div id='boxY12' class="boxYears" style='left:750px; top:550px'></div>
-</div>
- <div class="cell_l" id="mydiv" style= "background-color: rgb(252,198,162);" onclick="change(this);"></div>   
+    <div class="cell_l" id="mydiv" style="background-color: rgb(252,198,162);" onclick="change(this);"></div>
     <script>
-
-function change(div){ 
-  if (div.style.backgroundColor = "rgb(252,198,162)")    
-{
-  div.style.background="rgb(220,20,60)";
-}
-else
-{
-  div.style.background="rgb(252,198,162)";
-}
-}
-</script>
+        function change(div) {
+            if (div.style.backgroundColor = "rgb(252,198,162)") {
+                div.style.background = "rgb(220,20,60)";
+            }
+            else {
+                div.style.background = "rgb(252,198,162)";
+            }
+        }
+    </script>
 
 
-    
-<script src="script.js"></script>
+
+    <script src="script.js"></script>
 </body>
+
 </html>

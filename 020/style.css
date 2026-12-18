@@ -17,45 +17,69 @@
   --peter: #339933;
   --roblyn: #3399cc;
   --ron: #669966;
+  --year-2019: #1b4f9c;
+  /* deep blue */
+  --year-2020: #00a6d6;
+  /* cyan */
+  --year-2021: #6a4c93;
+  /* purple */
+  --year-2022: #b44c97;
+  /* orchid */
+  --year-2023: #e17c05;
+  /* orange */
+  --year-2024: #9a6324;
+  /* warm brown */
+  --year-2025: #54606c;
+  /* slate */
 }
 
-html, body {
-    margin: 0; 
-    height: 100%; 
-    overflow: hidden;
-    font-family: 'Open Sans', sans-serif;
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: auto;
+  font-family: 'Open Sans', sans-serif;
 }
 
 .years {
-    width: 80%;
-    margin: 0 auto;
-    border: 2px solid #bbb;
-    text-align: left;
-    padding: 10px;
-	
-	display: flex;
-      justify-content: center; /* Horizontally centers the content */
-      align-items: center;    /* Vertically centers the content */
-      /* Optional: Adjust spacing between checkboxes */
-      gap: 10px; 
+  width: 80%;
+  margin: 0 auto;
+  border: 2px solid #bbb;
+  text-align: left;
+  padding: 10px;
+
+  display: flex;
+  justify-content: center;
+  /* Horizontally centers the content */
+  align-items: center;
+  /* Vertically centers the content */
+  /* Optional: Adjust spacing between checkboxes */
+  gap: 10px;
 }
 
 label {
-    margin-right: 15px;
+  margin-right: 15px;
 }
 
-input:checked + label {
+input:checked+label {
   border-bottom: 3px solid crimson;
 }
 
-        
+.connections {
+  stroke: #777;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+
 #chart {
   position: relative;
   width: 800px;
-  height: 600px;
+  height: 700px;
   margin: 10px 20px;
   margin: 0 auto;
   margin-top: 50px;
+  overflow: visible;
 }
 
 #chart svg {
@@ -72,47 +96,92 @@ input:checked + label {
 }
 
 div:nth-of-type(1) {
-/*  background-color: var(--alison);*/
+  /*  background-color: var(--alison);*/
 }
 
 div:nth-of-type(3) {
-/*  background-color: var(--benjamin);*/
+  /*  background-color: var(--benjamin);*/
 }
 
 div:nth-of-type(4) {
-/*  background-color: var(--googie);*/
+  /*  background-color: var(--googie);*/
 }
 
 div:nth-of-type(5) {
-/*  background-color: var(--jenny);*/
+  /*  background-color: var(--jenny);*/
 }
 
 div:nth-of-type(6) {
-/*  background-color: var(--john);*/
+  /*  background-color: var(--john);*/
 }
 
 .y2019 {
-	stroke: coral;
+  stroke: var(--year-2019);
 }
 
 .y2020 {
-	stroke: steelblue;
+  stroke: var(--year-2020);
 }
 
 .y2021 {
-	stroke: darkseagreen;
+  stroke: var(--year-2021);
 }
 
 .y2022 {
-	stroke: crimson;
+  stroke: var(--year-2022);
 }
 
 .y2023 {
-	stroke: seagreen;
+  stroke: var(--year-2023);
 }
 
 .y2024 {
-	stroke: powderblue;
+  stroke: var(--year-2024);
+}
+
+.y2025 {
+  stroke: var(--year-2025);
+}
+
+label[for="2019"] {
+  --year-color: var(--year-2019);
+}
+
+label[for="2020"] {
+  --year-color: var(--year-2020);
+}
+
+label[for="2021"] {
+  --year-color: var(--year-2021);
+}
+
+label[for="2022"] {
+  --year-color: var(--year-2022);
+}
+
+label[for="2023"] {
+  --year-color: var(--year-2023);
+}
+
+label[for="2024"] {
+  --year-color: var(--year-2024);
+}
+
+label[for="2025"] {
+  --year-color: var(--year-2025);
+}
+
+.myYears+label {
+  display: inline-block;
+  padding-bottom: 5px;
+  border-bottom: 3px solid transparent;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.myYears:checked+label {
+  border-bottom-color: var(--year-color);
 }
 
 .boxRight {
@@ -122,72 +191,120 @@ div:nth-of-type(6) {
   background-color: white;
   width: 100px;
   text-align: center;
-    
+
 }
 
 .boxYears {
   position: absolute;
-  visibility:hidden;
+  visibility: hidden;
   padding: .5em;
-/*  border: thin solid black;*/
-/*  background-color: white;*/
-    color: #ddd;
+  /*  border: thin solid black;*/
+  /*  background-color: white;*/
+  color: #ddd;
   width: 100px;
-    font-size: 24px;
-    font-weight: bold;
-    line-height: 24px;
+  font-size: 24px;
+  font-weight: bold;
+  line-height: 24px;
   text-align: center;
-    
+
 }
 
 .inactive {
-    color: #ccc;
-    border: #000;
+  color: #ccc;
+  border: #000;
 }
 
 .connections {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
 }
+
 .draw {
-  animation: dash 2s linear alternate; 
-    animation-fill-mode: forwards;
+  animation: dash 2s linear alternate;
+  animation-fill-mode: forwards;
 }
 
 #lineTestThree {
-    animation-delay: 1000ms;
+  animation-delay: 1000ms;
 }
 
 #boxR1 {
-/*    border: 2px solid rebeccapurple;*/
+  /*    border: 2px solid rebeccapurple;*/
 }
 
 .givenByAlison {
-    background-color: rebeccapurple;
-    color: #fff;
+  background-color: rebeccapurple;
+  color: #fff;
 }
 
 
 .recipient {
-   position:absolute;
-   background-position: center center;
-   background-size: contain;
-   background-repeat: no-repeat;
-   right: -30px;
-   background-color: #bbb;
-   border: 2px solid #ccc;
-   width: 40px;
-   height: 40px;
-   border-radius: 50%;
-   text-align: center;
-   vertical-align: middle;
-   line-height: 40px;
-   font-size: 22px;
-   color: #fff;
+  position: absolute;
+  background-position: center center;
+  background-size: contain;
+  background-repeat: no-repeat;
+  right: -30px;
+  background-color: #bbb;
+  border: 2px solid #ccc;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 40px;
+  font-size: 22px;
+  color: #fff;
+}
+
+/*
+ * Enlarge recipient photos only during the ordinary
+ * year view, not during individual-giver history mode.
+ */
+#chart:not(.giver-history-mode) .recipient {
+  transition:
+    transform 0.2s ease,
+    opacity 0.25s ease;
+  transform-origin: center;
+}
+
+#chart:not(.giver-history-mode) .recipient:hover {
+  transform: scale(1.65);
+  z-index: 20;
+}
+
+.inactive-participant {
+  opacity: 0.25;
+}
+
+.boxLeft,
+.boxRight,
+.recipient {
+  transition: opacity 0.25s ease;
+}
+
+.history-muted {
+  opacity: 0.18;
+}
+
+.history-selected-giver {
+  opacity: 1;
+  color: #fff;
+  background-color: #633394;
+  border-color: #633394;
+}
+
+.history-recipient {
+  opacity: 1;
+}
+
+.giver-history-year {
+  color: #633394;
+  font-size: 24px;
+  font-weight: 700;
 }
 
 .recipient:hover {
-/*
+  /*
     background-color: lightblue;
     color: #000;
     fill: steelblue;
@@ -197,73 +314,142 @@ div:nth-of-type(6) {
 }
 
 .enlarge {
-    background-color: lightblue;
-    color: #000;
-    fill: steelblue;
-    width: 100px;
-    height: 100px;
+  background-color: lightblue;
+  color: #000;
+  fill: steelblue;
+  width: 100px;
+  height: 100px;
 }
 
-#circleP1 {
-   top: 0px;
+.recipient[data-person="Alison"] {
+  top: 0px;
 }
 
-#circleP2 {
-   top: 50px;
+.recipient[data-person="Astro"] {
+  top: 50px;
 }
 
-#circleP3 {
-   top: 100px;
+.recipient[data-person="Benjamin"] {
+  top: 100px;
 }
 
-#circleP4 {
-   top: 150px;
+.recipient[data-person="Erika"] {
+  top: 150px;
 }
 
-#circleP5 {
-   top: 200px;
+.recipient[data-person="Googie"] {
+  top: 200px;
 }
 
-#circleP6 {
-   top: 250px;
+.recipient[data-person="Jenny"] {
+  top: 250px;
 }
 
-#circleP7 {
-   top: 300px;
+.recipient[data-person="John"] {
+  top: 300px;
 }
 
-#circleP8 {
-   top: 350px;
+.recipient[data-person="Kate"] {
+  top: 350px;
 }
 
-#circleP9 {
-   top: 400px;
+.recipient[data-person="Katie"] {
+  top: 400px;
 }
 
-#circleP10 {
-   top: 450px;
+.recipient[data-person="Lily"] {
+  top: 450px;
 }
 
-#circleP11 {
-   top: 500px;
+.recipient[data-person="Peter"] {
+  top: 500px;
 }
 
-#circleP12 {
-   top: 550px;
+.recipient[data-person="Roblyn"] {
+  top: 550px;
+}
+
+.recipient[data-person="Ron"] {
+  top: 600px;
+}
+
+/*
+ * Individual-giver history mode:
+ * hide all unused recipient-photo circles.
+ */
+#chart.giver-history-mode .recipient {
+  display: none;
+}
+
+/*
+ * Show circles that contain year labels, but remove their
+ * circular photo styling so the year appears by itself.
+ */
+/*
+ * Hide all ordinary photo circles while viewing
+ * an individual giver's history.
+ */
+#chart.giver-history-mode .recipient {
+  display: none;
+}
+
+/*
+ * Show only the circles being used as year labels.
+ *
+ * translateX moves the labels farther away from the
+ * right edge of the receiver boxes.
+ */
+#chart.giver-history-mode .recipient.giver-history-year {
+  display: flex;
+
+  width: auto;
+  min-width: 130px;
+  height: 40px;
+
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+
+  background: none;
+  box-shadow: none;
+
+  align-items: center;
+  justify-content: flex-start;
+
+  color: #633394;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+
+  /*
+     * Prevent "2020, 2022" from wrapping.
+     */
+  white-space: nowrap;
+
+  /*
+     * Move the label 20px farther right.
+     */
+  transform: translateX(70px);
+
+  /*
+     * Ensure longer labels can extend beyond
+     * the original chart width.
+     */
+  overflow: visible;
 }
 
 #check1:hover {
-    color: crimson;
+  color: crimson;
 }
 
 .checkboxes {
-    float: left;
-    display: block;
+  float: left;
+  display: block;
 }
 
 /* Hide the browser's default checkbox */
 .checkboxes input {
-/*
+  /*
   position: absolute;
   opacity: 0;
   cursor: pointer;
@@ -273,7 +459,7 @@ div:nth-of-type(6) {
 }
 
 .checkboxes input[type="checkbox"] {
-/*
+  /*
     outline: 1px solid #bbb;
     background-color: #c095c0;
 */
@@ -330,27 +516,13 @@ div:nth-of-type(6) {
   clip-path: circle();
 }
 
-#tree {
-  position: fixed;
-    bottom: 0;
-    left: 50%; /* Moves the left edge to the horizontal center */
-    
-    /* Pulls the element back by half of its own width to truly center it */
-    transform: translateX(-50%); 
-    width: 50px;
-}
-
- @media (max-width: 768px) {
-
-        }
-
 
 @keyframes dash {
   from {
     stroke-dashoffset: 100;
   }
+
   to {
     stroke-dashoffset: 0;
   }
 }
-
