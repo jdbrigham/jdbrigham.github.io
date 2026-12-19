@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Photo Cube</title>
+  <style>
+    :root {
+      --bg: #101216;
+      --bg-glow: #20242b;
+      --muted: #969da8;
+      --amber: #ffb454;
+      --s: 240px;
+      /* cube edge in px; set from the window size by layout() */
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0
+    }
+
+    body {
+      overflow: hidden;
+      background: radial-gradient(ellipse at 50% 45%, var(--bg-glow) 0, var(--bg) 68%);
+    }
+
+    /* Nothing between .stage and .skin may set overflow, opacity, filter or clip-path:
+       any of those flattens preserve-3d, in Safari especially. */
+    .stage {
+      position: fixed;
+      inset: 0;
+      perspective: calc(var(--s) * 4.5);
+      perspective-origin: 50% 50%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: grab;
+    }
+
+    .stage.dragging {
+      cursor: grabbing
+    }
+
+    .rig {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    .face {
+      position: absolute;
+      left: calc(var(--s) / -2);
+      top: calc(var(--s) / -2);
+      width: var(--s);
+      height: var(--s);
+      overflow: hidden;
+      background: #2a2e36;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      outline: 1px solid transparent;
+      /* smooths the edges in Safari */
+    }
+
+    .face img {
+      position: absolute;
+      inset: -.5px;
+      /* hides antialiasing hairlines along the cube's edges */
+      width: calc(100% + 1px);
+      height: calc(100% + 1px);
+      object-fit: cover;
+      display: block;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .face img.shown {
+      opacity: 1
+    }
+
+    .missing {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-content: center;
+      gap: .3em;
+      text-align: center;
+      color: var(--muted);
+      font: 400 clamp(.6rem, calc(var(--s) * .05), .95rem) ui-monospace, monospace;
+    }
+
+    .missing b {
+      color: var(--amber);
+      font: 700 calc(var(--s) * .3) / 1 ui-sans-serif, system-ui, sans-serif;
+    }
+
+    .face.no-photo img {
+      display: none
+    }
+
+    .face.no-photo .missing {
+      display: grid
+    }
+
+    .shade {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: #05070b;
+      opacity: 0
+    }
+
+    .floor {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: var(--s);
+      height: calc(var(--s) * .3);
+      border-radius: 50%;
+      background: radial-gradient(closest-side, rgba(0, 0, 0, .85), rgba(0, 0, 0, .4) 55%, transparent);
+      opacity: .75;
+      pointer-events: none;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="stage" id="stage" aria-label="Spinning photo cube. Drag to turn it.">
+    <div class="floor" id="floor"></div>
+    <div class="rig" id="rig"></div>
+  </main>
+
+  <script>
+    /* ---------- Your photos ----------
+       Keep these files in the same folder as this page. Each face shows one set:
+       name01.png, name02.png, name03.png and so on. Add a file and it joins the
+       rotation with no change here. Names are lowercase and numbers have two digits
+       (web servers such as GitHub Pages treat Astro01.png and astro01.png as different).
+
+       Square crops about 1200 px work best; very large files can strain a phone.
+       `focus` is the CSS object-position used when a photo isn't square.
+       `also` lists extra files shown before the numbered ones.
+
+       Faces: a top, b left, c front, d right, e bottom, f back. */
+    const PHOTOS = {
+      a: {name: 'all', focus: 'center 24%', also: ['all.png']},
+      b: {name: 'astro', focus: 'center 24%'},
+      c: {name: 'benjamin', focus: 'center 24%'},
+      d: {name: 'jenny', focus: 'center 24%'},
+      e: {name: 'katie', focus: 'center 24%'},
+      f: {name: 'lily', focus: 'center 24%'}
+    };
+    const PHOTO_EXT = 'png';
+    const PHOTO_STEP_MS = 1400;   // one face changes each step, so each set moves about every 7-8 s
+    const PHOTO_MISS_LIMIT = 3;   // consecutive missing numbers that mark the end of a set
+    const PHOTO_MAX = 99;
+
+    /* ---------- Tunables ---------- */
+    const HOME_RX = -24, HOME_RY = 38;   // starting view, degrees
+    const PERSPECTIVE = 4.5;             // viewing distance in cube edges; matches .stage in the CSS
+    const CUBE_FRACTION = .42;           // cube edge as a fraction of the window's short side
+    const SPIN_SPEED = 0;              // rad/s around the vertical axis
+    const SETTLE = 1.6;                  // how fast a flicked cube eases back to its spin
+    const DRAG_SPEED = 2.4;              // radians per cube-width dragged
+
+    const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stage = document.getElementById('stage');
+    const rig = document.getElementById('rig');
+    const floor = document.getElementById('floor');
+
+    /* ---------- Build the cube ----------
+       Each face sits on its side of the cube, turned so every photo is upright when
+       the cube is in its starting pose. */
+    const PLACEMENT = {
+      c: {rot: '', normal: [0, 0, 1]},
+      d: {rot: 'rotateY(90deg)', normal: [1, 0, 0]},
+      f: {rot: 'rotateY(180deg)', normal: [0, 0, -1]},
+      b: {rot: 'rotateY(-90deg)', normal: [-1, 0, 0]},
+      a: {rot: 'rotateX(90deg)', normal: [0, -1, 0]},
+      e: {rot: 'rotateX(-90deg)', normal: [0, 1, 0]}
+    };
+    const parts = {};
+    for (const id in PLACEMENT) {
+      const face = document.createElement('div');
+      face.className = 'face';
+      // Two stacked images, so a new photo can fade in over the current one.
+      const imgs = [0, 1].map(() => {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.draggable = false;
+        img.style.objectPosition = PHOTOS[id].focus;
+        return img;
+      });
+      const missing = document.createElement('div');
+      missing.className = 'missing';
+      const letter = document.createElement('b');
+      letter.textContent = id.toUpperCase();
+      const name = document.createElement('span');
+      name.textContent = `${PHOTOS[id].name}01.${PHOTO_EXT}`;
+      missing.append(letter, name);
+      const shade = document.createElement('div');
+      shade.className = 'shade';
+      face.append(...imgs, missing, shade);
+      rig.append(face);
+      parts[id] = {face, imgs, shade, front: 0, shown: null};
+    }
+
+    /* ---------- Quaternions: free rotation with no gimbal lock ---------- */
+    const qMul = (a, b) => [
+      a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+      a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+      a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+      a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]
+    ];
+    const qAxis = (x, y, z, angle) => {
+      const s = Math.sin(angle / 2);
+      return [Math.cos(angle / 2), x * s, y * s, z * s];
+    };
+    const qNorm = q => {
+      const l = Math.hypot(...q);
+      return q.map(v => v / l);
+    };
+    function qMatrix(q) { // rows of the 3x3 rotation matrix
+      const [w, x, y, z] = q;
+      return [
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]
+      ];
+    }
+    const RAD = Math.PI / 180;
+
+    /* ---------- State ---------- */
+    let S = 240;
+    let q = qMul(qAxis(1, 0, 0, HOME_RX * RAD), qAxis(0, 1, 0, HOME_RY * RAD));
+    const SPIN = REDUCED ? 0 : SPIN_SPEED;
+    let vx = 0, vy = SPIN;               // angular velocity about the screen's X and Y axes, rad/s
+    let dragging = false;
+
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const mix = (a, b, t) => a + (b - a) * t;
+
+    function turn(ax, ay) { // rotate about the screen's own X and Y axes
+      if (ax) q = qMul(qAxis(1, 0, 0, ax), q);
+      if (ay) q = qMul(qAxis(0, 1, 0, ay), q);
+      q = qNorm(q);
+    }
+
+    /* ---------- Layout ---------- */
+    function layout() {
+      S = Math.round(Math.min(innerWidth, innerHeight) * CUBE_FRACTION);
+      document.documentElement.style.setProperty('--s', S + 'px');
+      for (const id in PLACEMENT) parts[id].face.style.transform = `${PLACEMENT[id].rot} translateZ(${S / 2}px)`;
+      render();
+    }
+
+    /* ---------- Draw one frame ---------- */
+    const LIGHT = (() => {
+      const v = [-.25, -.5, .83], l = Math.hypot(...v);
+      return v.map(n => n / l);
+    })();
+
+    function render() {
+      const m = qMatrix(q);
+      rig.style.transform =
+        `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1)`;
+
+      const camera = S * PERSPECTIVE, half = S / 2;
+      for (const id in PLACEMENT) {
+        const n = PLACEMENT[id].normal, part = parts[id];
+        const nx = m[0][0] * n[0] + m[0][1] * n[1] + m[0][2] * n[2];
+        const ny = m[1][0] * n[0] + m[1][1] * n[1] + m[1][2] * n[2];
+        const nz = m[2][0] * n[0] + m[2][1] * n[1] + m[2][2] * n[2];
+        // Light each face by the way it points.
+        part.shade.style.opacity = (clamp((LIGHT[2] - (LIGHT[0] * nx + LIGHT[1] * ny + LIGHT[2] * nz)) / 1.3) * .42).toFixed(3);
+
+        // backface-visibility can't be relied on: in Safari a fading photo inside a face can
+        // still paint over the cube from behind. So hide any face that points away directly.
+        const facing = nx * -(nx * half) + ny * -(ny * half) + nz * (camera - nz * half) > 0;
+        if (part.shown !== facing) {
+          part.shown = facing;
+          part.face.style.visibility = facing ? 'visible' : 'hidden';
+        }
+      }
+
+      // Soft shadow on an imaginary floor, as wide as the cube's footprint.
+      const footprint = Math.abs(m[0][0]) + Math.abs(m[0][1]) + Math.abs(m[0][2]);
+      floor.style.transform = `translate(-50%,-50%) translateY(${S * 1.1}px) scale(${(footprint * 1.05).toFixed(3)},1)`;
+    }
+
+    /* ---------- Main loop ----------
+       The cube always drifts back to a gentle spin. A flick sets it turning faster or
+       another way, and it eases back. */
+    let raf = 0, last = 0;
+    const settled = () => Math.abs(vx) + Math.abs(vy - SPIN) < .002;
+
+    function wake() {
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
+    function frame(now) {
+      raf = 0;
+      const dt = Math.min(.05, (now - last) / 1000);
+      last = now;
+      if (!dragging) {
+        turn(vx * dt, vy * dt);
+        const k = Math.exp(-SETTLE * dt);
+        vx *= k;
+        vy = SPIN + (vy - SPIN) * k;
+        if (REDUCED && settled()) vx = vy = 0;
+        render();
+      }
+      if (!dragging && !(SPIN === 0 && settled())) raf = requestAnimationFrame(frame);
+    }
+
+    /* ---------- Drag with mouse or finger, then let go to flick ---------- */
+    let lastX = 0, lastY = 0, lastMove = 0, dvx = 0, dvy = 0;
+    stage.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      dragging = true;
+      dvx = dvy = 0;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastMove = e.timeStamp;
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add('dragging');
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const perPixel = DRAG_SPEED / S;
+      const ax = -(e.clientY - lastY) * perPixel, ay = (e.clientX - lastX) * perPixel;
+      const dt = Math.max(.004, (e.timeStamp - lastMove) / 1000);
+      turn(ax, ay);
+      dvx = mix(dvx, ax / dt, .35);
+      dvy = mix(dvy, ay / dt, .35);
+      lastX = e.clientX;
+      lastY = e.clientY;
+      lastMove = e.timeStamp;
+      render();
+    });
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('dragging');
+      if (REDUCED || e.timeStamp - lastMove > 80) dvx = dvy = 0; // held still before letting go
+      vx = clamp(dvx, -9, 9);
+      vy = clamp(dvy, -9, 9);
+      wake();
+    }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    /* ---------- Photo sets ----------
+       A web page can't list a folder, so each set is found by trying the next number.
+       Files load one at a time as they are needed, which keeps a phone's memory free. */
+    const FACE_ORDER = ['c', 'd', 'f', 'b', 'a', 'e']; // the order faces take their turn
+    const sets = {};
+    for (const id in PHOTOS) sets[id] = {files: [], cur: -1, tried: 0, misses: 0, done: false, busy: false};
+
+    function candidate(id, n) {
+      const also = PHOTOS[id].also || [];
+      if (n < also.length) return also[n];
+      const num = n - also.length + 1;
+      return num > PHOTO_MAX ? null : `${PHOTOS[id].name}${String(num).padStart(2, '0')}.${PHOTO_EXT}`;
+    }
+
+    function loadInto(img, src) {
+      if (img.getAttribute('src') === src && img.complete && img.naturalWidth) return Promise.resolve(true);
+      return new Promise(resolve => {
+        img.onload = () => {
+          // Decode before the fade so the swap never stutters.
+          const ready = img.decode ? img.decode().catch(() => { }) : Promise.resolve();
+          ready.then(() => resolve(true));
+        };
+        img.onerror = () => resolve(false);
+        img.src = src;
+      });
+    }
+
+    async function fetchNext(id, img) { // loads the set's next photo into img; false if there is no other
+      const set = sets[id];
+      while (!set.done) {
+        const src = candidate(id, set.tried++);
+        if (!src) {set.done = true; break;}
+        if (await loadInto(img, src)) {
+          set.files.push(src);
+          set.cur = set.files.length - 1;
+          set.misses = 0;
+          return true;
+        }
+        if (++set.misses >= PHOTO_MISS_LIMIT) set.done = true;
+      }
+      if (set.files.length < 2) return false;
+      set.cur = (set.cur + 1) % set.files.length;
+      return loadInto(img, set.files[set.cur]);
+    }
+
+    async function nextPhoto(id) {
+      const set = sets[id], part = parts[id];
+      if (set.busy) return;
+      set.busy = true;
+      const back = part.imgs[1 - part.front], front = part.imgs[part.front];
+      if (await fetchNext(id, back)) {
+        back.style.zIndex = 2;
+        front.style.zIndex = 1;
+        back.classList.add('shown');
+        part.face.classList.remove('no-photo');
+        part.front = 1 - part.front;
+        // Hide the old photo once it's covered, ready to be the next one in.
+        setTimeout(() => {if (part.imgs[part.front] !== front) front.classList.remove('shown');}, 1100);
+      } else if (!set.files.length) {
+        part.face.classList.add('no-photo');
+      }
+      set.busy = false;
+    }
+
+    const canChange = id => !sets[id].done || sets[id].files.length > 1;
+    let photoTurn = 0;
+    const photoTimer = setInterval(() => {
+      if (document.hidden) return;
+      for (let i = 0; i < FACE_ORDER.length; i++) {
+        const id = FACE_ORDER[photoTurn++ % FACE_ORDER.length];
+        if (canChange(id)) {nextPhoto(id); return;}
+      }
+      clearInterval(photoTimer); // every face has a single photo, so there's nothing to cycle
+    }, PHOTO_STEP_MS);
+
+    for (const id in PHOTOS) nextPhoto(id);
+
+    addEventListener('resize', layout);
+    layout();
+    wake();
+  </script>
+</body>
+
+</html>
