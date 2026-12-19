@@ -1,13 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pocket Cyclorama</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101715;color:#f3f5f2}main{min-height:100dvh;display:flex;flex-direction:column}.viewer{position:relative;flex:1;min-height:62dvh;display:grid;place-items:center;overflow:hidden;background:#d9d5cd;user-select:none;-webkit-user-select:none}[hidden]{display:none!important}.viewer img{position:absolute;width:100%;height:100%;object-fit:contain;transition:opacity .15s}.viewer img.foreground{z-index:2;width:auto;max-width:92%;height:82%;max-height:82%;bottom:0;left:50%;transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none}.placeholder{padding:2rem;text-align:center;color:#d4e4db}.placeholder strong{display:block;font-size:clamp(2.5rem,10vw,5rem);font-weight:300}.placeholder small{display:block;margin-top:1rem;opacity:.8}.badge{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;background:#101715b8;border-radius:20px;padding:7px 12px;font-size:12px}.bottom{padding:18px 20px max(24px,env(safe-area-inset-bottom));background:#17221e}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}button{border:0;border-radius:10px;background:#b6e2c8;color:#102218;padding:12px 16px;font-weight:750;font-size:15px}button.secondary{background:#33473d;color:#fff}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}.status{font-size:13px;color:#c3d0c9;margin:12px 0;min-height:2.5em}.index{font-variant-numeric:tabular-nums;font-weight:700}input{width:100%;accent-color:#b6e2c8}.hint{font-size:12px;color:#a7b7ae;margin:7px 0 0}h1{font-size:17px;margin:0 0 12px;font-weight:600}#wall{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#wall:active{cursor:grabbing}
-.badge{z-index:4}.viewer img.foreground{z-index:3}.viewer .view-toggle{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:12px;background:#101715b8;color:#fff;border-radius:20px;padding:0 16px;min-height:44px;font-size:13px;font-weight:600}.immersive .bottom{display:none}.immersive .viewer{min-height:100dvh}
-
-
-.viewer img.foreground{height:48%; max-height:none; bottom:10%; left:50%}
-
-</style></head>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101715;color:#f3f5f2}main{min-height:100dvh;display:flex;flex-direction:column}.viewer{position:relative;flex:1;min-height:62dvh;display:grid;place-items:center;overflow:hidden;background:#d9d5cd;user-select:none;-webkit-user-select:none}[hidden]{display:none!important}.viewer img{position:absolute;width:100%;height:100%;object-fit:contain;transition:opacity .15s}.viewer img.foreground{z-index:2;width:auto;max-width:92%;height:52%;max-height:82%;bottom:15%;left:50%;transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none}.placeholder{padding:2rem;text-align:center;color:#d4e4db}.placeholder strong{display:block;font-size:clamp(2.5rem,10vw,5rem);font-weight:300}.placeholder small{display:block;margin-top:1rem;opacity:.8}.badge{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;background:#101715b8;border-radius:20px;padding:7px 12px;font-size:12px}.bottom{padding:18px 20px max(24px,env(safe-area-inset-bottom));background:#17221e}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}button{border:0;border-radius:10px;background:#b6e2c8;color:#102218;padding:12px 16px;font-weight:750;font-size:15px}button.secondary{background:#33473d;color:#fff}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}.status{font-size:13px;color:#c3d0c9;margin:12px 0;min-height:2.5em}.index{font-variant-numeric:tabular-nums;font-weight:700}input{width:100%;accent-color:#b6e2c8}.hint{font-size:12px;color:#a7b7ae;margin:7px 0 0}h1{font-size:17px;margin:0 0 12px;font-weight:600}#wall{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#wall:active{cursor:grabbing}
+.badge{z-index:4}.viewer img.foreground{z-index:3}.viewer .view-toggle{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:12px;background:#101715b8;color:#fff;border-radius:20px;padding:0 16px;min-height:44px;font-size:13px;font-weight:600}.immersive .bottom{display:none}.immersive .viewer{min-height:100dvh}</style></head>
 <body><main><div class="viewer" aria-label="Current panorama photograph"><canvas id="wall" role="img" aria-label="Curved gallery wall of photographs surrounding the viewer"></canvas><img class="foreground" id="figure" src="photos/jb-front.png" alt="Stationary foreground figure" hidden><div class="badge" id="badge">Photo 01 / 08</div><button class="view-toggle" id="toggle" type="button" aria-pressed="false">Full view</button></div>
 <div class="bottom"><h1>Pocket Cyclorama</h1><div class="row"><button id="enable" type="button">Enable phone rotation</button><button id="recenter" type="button" class="secondary">Recenter</button><span class="index" id="angle">0°</span></div><p class="status" id="status" aria-live="polite">You are standing inside a ring of photographs. Tap Enable, then turn with your phone held upright, or drag the wall.</p><label for="manual">Manual preview / fallback</label><input id="manual" type="range" min="0" max="359" step="1" value="0"><p class="hint">Keep <strong>jb-front.png</strong> in the photos folder. The figure is fixed in the foreground and is not affected by the rotation control.</p><p class="hint">Each 45° turn brings the next panel to center. Tilting the phone looks up or down a little. The starting direction is calibrated when you enable rotation or tap Recenter.</p></div></main>
 <script>
@@ -19,19 +14,22 @@ const photos=['photos/back-01.jpg','photos/back-02.jpg','photos/back-03.jpg','ph
 const ROOM={
  stepBack:[0.22,0.78], // how far you stand behind center: [tall phone, wide desktop]. More = more wall, flatter curve
  gap:0.055,            // bare wall between panels
- panelTop:0.76,        // heights are measured from eye level
- panelBottom:-0.60,
- ceiling:0.95,
- floor:-0.71,
+ eyeHeight:0.40,       // how far your eye is above the floor. Smaller = flatter floor, like standing in a big plaza
+ gapBelow:0.09,        // white wall between the floor and the bottom of the photos
+ panelHeight:1.36,     // keep at 1.36 for 806 x 1500 photos
+ sky:true,             // true = open sky above the panels; false = gallery ceiling with lamps
+ wallAbove:0.025,      // with sky: how far the white frame rises above the photos
+ ceiling:0.95,         // only used when sky is false
  floorStyle:'granite', // 'granite' = the stone platform with its medallion and brick surround, 'wood' = gallery boards
- graniteEdge:0.86,     // where the granite stops and the brick begins
+ graniteEdge:0.86,     // where the granite stops and brick begins; 1 = granite right up to the wall
  medallion:0.42,       // size of the cast-iron center; larger brings it further into view
  reflection:{granite:0.06,wood:0.3}, // strength of the photos' reflection in each floor, 0 = none
- horizon:0.46,         // eye level, as a fraction of the screen height; smaller shows more floor
+ horizon:0.58,         // eye level, as a fraction of the screen height; smaller shows more floor
  mono:false,           // true = show the photographs in black and white
  direction:1,          // 1 = the wall stays put as you turn; -1 = reversed
  glide:80              // smoothing in ms; higher = heavier, slower movement
 };
+ROOM.floor=-ROOM.eyeHeight;ROOM.panelBottom=ROOM.floor+ROOM.gapBelow;ROOM.panelTop=ROOM.panelBottom+ROOM.panelHeight;
 const el=id=>document.getElementById(id), status=el('status'),manual=el('manual');
 const figure=el('figure');figure.onload=()=>{figure.hidden=false};figure.onerror=()=>{figure.hidden=true};if(figure.complete&&figure.naturalWidth>0)figure.hidden=false;
 let heading=null,origin=null,level=null,enabled=false,received=false,lastHeading=null;
@@ -148,8 +146,30 @@ function drawStone(turn,cy,floorY){
  }
  // Shade where the floor meets the wall, easing into open light
  const mid=f/(1+d),g=ctx.createLinearGradient(0,floorY,0,floorY+mid*0.5);
- g.addColorStop(0,'#1c140c4d');g.addColorStop(0.18,'#1c140c12');g.addColorStop(0.5,'#fff3dc14');g.addColorStop(1,'#1c140c1f');
+ g.addColorStop(0,'#1c140c26');g.addColorStop(0.12,'#1c140c0a');g.addColorStop(0.5,'#fff3dc14');g.addColorStop(1,'#1c140c1f');
  ctx.fillStyle=g;ctx.fillRect(0,Math.max(0,floorY-1),W,H);
+}
+
+// ---- Sky: a soft overcast gradient, with clouds placed around the ring so they turn with the room
+const CLOUDS=[];
+for(let i=0;i<34;i++){const a=random()*TAU,h=0.2+random()*0.7,puffs=[];
+ for(let k=0;k<5;k++)puffs.push([(random()-0.5)*0.5,(random()-0.5)*0.08,0.10+random()*0.16]);
+ CLOUDS.push({a,h,puffs,alpha:0.45+random()*0.4});}
+function drawSky(turn,cy,mid){
+ const g=ctx.createLinearGradient(0,cy-mid*1.5,0,cy-mid*0.3);
+ g.addColorStop(0,'#5f86ad');g.addColorStop(0.6,'#9bb4c9');g.addColorStop(1,'#d5dde2');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const R=5;
+ CLOUDS.forEach(c=>{
+  const a=mod(c.a-turn+Math.PI,TAU)-Math.PI,z=d+R*Math.cos(a);if(z<0.6)return;
+  const s=f/z,x=px(a,R),y=cy-c.h*R*s;
+  c.puffs.forEach(([dx,dy,size])=>{
+   const rad=size*R*s;if(rad<1)return;
+   ctx.save();ctx.translate(x+dx*R*s,y+dy*R*s);ctx.scale(2.4,1);
+   const p=ctx.createRadialGradient(0,0,0,0,0,rad);p.addColorStop(0,`rgba(250,251,250,${c.alpha})`);p.addColorStop(1,'rgba(250,251,250,0)');
+   ctx.fillStyle=p;ctx.fillRect(-rad,-rad,rad*2,rad*2);ctx.restore();
+  });
+ });
 }
 
 // ---- Camera. You stand d behind the room's center; f is the focal length in pixels.
@@ -198,18 +218,21 @@ function draw(){
  const spin=(x,y)=>[x*cos-y*sin,x*sin+y*cos+d]; // room plan -> camera
  const mid=f/(1+d);
  let g;
- // Ceiling
- const ceilY=cy-ROOM.ceiling*mid;
- g=ctx.createLinearGradient(0,Math.min(0,ceilY-mid*0.5),0,ceilY);g.addColorStop(0,'#aaa59b');g.addColorStop(1,'#d3cfc5');
- ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- ctx.fillStyle='#4b4842';
- [-0.55,0.1,0.72].forEach(y=>{if(ground([spin(-1,y),spin(1,y),spin(1,y+0.008),spin(-1,y+0.008)],ROOM.ceiling,cy))ctx.fill()});
- // Wall, lit from above
- edge(ROOM.ceiling,cy);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
- g=ctx.createLinearGradient(0,cy-ROOM.ceiling*mid*1.25,0,cy-ROOM.floor*mid*1.2);
+ const wallTop=ROOM.sky?ROOM.panelTop+ROOM.wallAbove:ROOM.ceiling;
+ if(ROOM.sky)drawSky(turn,cy,mid);
+ else{ // Ceiling
+  const ceilY=cy-ROOM.ceiling*mid;
+  g=ctx.createLinearGradient(0,Math.min(0,ceilY-mid*0.5),0,ceilY);g.addColorStop(0,'#aaa59b');g.addColorStop(1,'#d3cfc5');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#4b4842';
+  [-0.55,0.1,0.72].forEach(y=>{if(ground([spin(-1,y),spin(1,y),spin(1,y+0.008),spin(-1,y+0.008)],ROOM.ceiling,cy))ctx.fill()});
+ }
+ // Wall (with sky, just the white frame around and between the photos)
+ edge(wallTop,cy);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
+ g=ctx.createLinearGradient(0,cy-wallTop*mid*1.25,0,cy-ROOM.floor*mid*1.2);
  g.addColorStop(0,'#dedad2');g.addColorStop(0.3,'#f5f3ee');g.addColorStop(0.75,'#e6e2da');g.addColorStop(1,'#cbc5ba');
  ctx.fillStyle=g;ctx.fill();
- edge(ROOM.ceiling,cy);ctx.strokeStyle='#37342f';ctx.lineWidth=Math.max(1,mid*0.008);ctx.stroke();
+ if(!ROOM.sky){edge(wallTop,cy);ctx.strokeStyle='#37342f';ctx.lineWidth=Math.max(1,mid*0.008);ctx.stroke()}
  // Floor: fixed to the room, so it swings as you turn
  ctx.save();edge(ROOM.floor,cy);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.clip();
  const floorY=cy-ROOM.floor*mid;
@@ -222,12 +245,12 @@ function draw(){
   ctx.globalAlpha=1;
  }
  ctx.restore();
- edge(ROOM.floor,cy);ctx.strokeStyle='#4a3b2a';ctx.lineWidth=Math.max(1,mid*0.009);ctx.stroke();
+ edge(ROOM.floor,cy);ctx.strokeStyle='#4a3b2a';ctx.lineWidth=Math.max(1,mid*0.006);ctx.stroke();
  // Soft shadow and pale mount behind each panel
  eachPanel(a=>{
   ctx.fillStyle='#2a241c12';
-  for(let k=1;k<=4;k++){band(a-HALF-0.004*k,a+HALF+0.004*k,ROOM.panelTop-0.01,ROOM.panelBottom-0.011*k,cy);ctx.fill()}
-  band(a-HALF-0.004,a+HALF+0.004,ROOM.panelTop+0.004,ROOM.panelBottom-0.005,cy);ctx.fillStyle='#d8d4cb';ctx.fill();
+  for(let k=1;k<=4;k++){band(a-HALF-0.004*k,a+HALF+0.004*k,ROOM.panelTop-0.01,Math.max(ROOM.floor,ROOM.panelBottom-0.011*k),cy);ctx.fill()}
+  band(a-HALF-0.004,a+HALF+0.004,ROOM.panelTop+0.004,Math.max(ROOM.floor,ROOM.panelBottom-0.005),cy);ctx.fillStyle='#d8d4cb';ctx.fill();
  });
  // The photographs, one pixel column at a time, which is what makes the curve smooth
  const tall=ROOM.panelTop-ROOM.panelBottom;
@@ -236,10 +259,10 @@ function draw(){
  eachPanel(a=>{
   const x=px(a,1),s=f/(d+Math.cos(a)),y=cy-0.5*s;
   const l=ctx.createRadialGradient(x,y,0,x,y,0.75*s);l.addColorStop(0,'#fff6e02e');l.addColorStop(1,'#fff6e000');
-  band(a-STEP/2,a+STEP/2,ROOM.ceiling,ROOM.floor,cy);ctx.fillStyle=l;ctx.fill();
+  band(a-STEP/2,a+STEP/2,wallTop,ROOM.floor,cy);ctx.fillStyle=l;ctx.fill();
  });
  // Lamps
- eachPanel(a=>{
+ if(!ROOM.sky)eachPanel(a=>{
   const r=0.8,z=d+r*Math.cos(a);if(z<0.3)return;
   const s=f/z,x=px(a,r),y=cy-(ROOM.ceiling-0.075)*s,w=0.035*s,h=0.032*s;
   ctx.fillStyle='#55524c';ctx.fillRect(x-0.004*s,y-0.08*s,0.008*s,0.06*s);
