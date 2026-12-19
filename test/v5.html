@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F6F6EA"><title>Secret Santa | Tap to Match</title>
+<style>
+:root{--cream:#f6f6ea;--red:#cc231e;--green:#0f8a5f;--dkgreen:#0b5e41;--gold:#edb12c;--ink:#3b3834;--muted:#6f6e68}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--cream);font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:14px 12px calc(40px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body.matching{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+main{max-width:570px;margin:auto}
+
+/* Compact header */
+header{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 2px 12px}
+h1{color:var(--red);font-size:24px;margin:0;line-height:1.1}
+.eyebrow{color:var(--green);text-transform:uppercase;font-size:11px;letter-spacing:1.5px;font-weight:800;white-space:nowrap}
+
+h2{font-size:16px;color:var(--red);margin:0 0 4px;display:flex;align-items:baseline;gap:6px}
+h2 .n{font-size:14px;color:var(--muted);font-weight:700}
+.hint{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.4}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{min-width:0;position:relative}
+.name{width:100%;min-height:64px;border-radius:12px;padding:9px 10px;font:700 16px Arial,sans-serif;cursor:pointer;display:flex;align-items:center;gap:9px;text-align:left;overflow-wrap:anywhere;transition:opacity .15s,transform .1s,box-shadow .15s,filter .15s}
+.name:active{transform:scale(.97)}
+.portrait{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;border:2px solid #ffffff99;background:#ffffff33}
+.label{min-width:0;flex:1}
+.subject{display:block}
+.remaining{background:var(--red);color:#fff;border:2px solid #b91d19;box-shadow:0 4px 9px #77332224}
+.out{background:#dddeda;color:#797b75;border:2px solid #d2d4cf;padding-right:31px}
+.out .portrait{filter:grayscale(1);opacity:.6;border-color:#a5a8a1}
+.receiver{display:block;color:#245b48;font-size:12px;margin-top:3px;font-weight:700}
+/* Out but not yet matched: still "needs attention" — color photo, red name, dashed red border */
+.out.unmatched{background:#fbf3ef;color:var(--red);border:2px dashed #d9605c}
+.out.unmatched .portrait{filter:none;opacity:1;border-color:#cc231e44}
+.needs{display:block;font-size:11.5px;color:#a0524e;margin-top:3px;font-weight:700}
+.badge{border-radius:50%;font-size:13px;line-height:22px;width:22px;height:22px;flex:0 0 22px;text-align:center;margin-left:auto}
+.match-check{color:#fff;background:var(--green)}
+.restore{position:absolute;right:2px;top:2px;border:0;background:transparent;color:#62655f;cursor:pointer;font-size:21px;line-height:1;padding:8px;border-radius:7px}
+
+/* ---------- Match mode ---------- */
+body.matching .restore{display:none}
+.name.unavailable{opacity:.28;filter:grayscale(1);box-shadow:none;cursor:default}
+.name.targetable{box-shadow:0 0 0 4px var(--gold),0 6px 14px #b07d0a40;animation:pulse 1.6s ease-in-out infinite}
+.name.targetable.out{background:#fff;color:var(--ink);border-color:#fff}
+.name.targetable.out .portrait{filter:none;opacity:1}
+.name.targetable.current{box-shadow:0 0 0 4px var(--green),0 6px 14px #0f8a5f40}
+.target-badge{background:var(--gold);color:#4a3500;font-size:14px}
+.name.giving{background:var(--dkgreen);color:#fff;border-color:var(--dkgreen);box-shadow:0 0 0 4px #0f8a5f55;padding-right:10px}
+.name.giving .portrait{filter:none;opacity:1;border-color:#ffffffaa}
+.name.giving .receiver{color:#cfeee0}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #edb12c99,0 6px 14px #b07d0a40}}
+
+.matchbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--dkgreen);color:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0003;transform:translateY(110%);transition:transform .2s ease}
+body.matching .matchbar{transform:none}
+.matchbar-inner{max-width:570px;margin:auto;display:flex;align-items:center;gap:11px}
+.matchbar .portrait{width:42px;height:42px;flex-basis:42px}
+.mb-text{flex:1;min-width:0;line-height:1.3}
+.mb-text strong{display:block;font-size:17px}
+.mb-text span{font-size:13px;color:#cfeee0}
+.mb-actions{display:flex;flex-direction:column;gap:6px}
+.mb-actions button{font:700 13px Arial,sans-serif;border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+#cancel{background:#fff;color:var(--dkgreen);border:0}
+#remove{background:transparent;color:#fff;border:1px solid #ffffff88}
+#remove[hidden]{display:none}
+
+.out-section{margin-top:22px;padding-top:16px;border-top:2px dashed #d8d7cd}
+.out-section h2{color:#737570}
+.empty{grid-column:1/-1;padding:18px;text-align:center;color:#777871;background:#eaeae2;border-radius:12px;font-size:14px}
+
+.footer{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.exports{width:100%;border-top:1px solid #d8d7cd;padding-top:16px;text-align:center}
+.exports h2{color:var(--green);justify-content:center}
+.export-row{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.export-row label{font-size:13px}
+.export-row input{font:inherit;font-size:16px;width:84px;padding:8px;border:1px solid #aeafa5;border-radius:7px}
+.export-row button{background:var(--green);padding:10px 14px;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+.reset{border:0;background:transparent;color:#796b64;text-decoration:underline;cursor:pointer;padding:10px;font-size:13px}
+
+/* Toast replaces the old footer status line so feedback is visible wherever you are */
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#2f2c28;color:#fff;font-size:14px;padding:10px 14px;border-radius:10px;max-width:calc(100% - 28px);width:max-content;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+body.matching .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+
+.name:focus-visible,.restore:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #e5a321;outline-offset:3px}
+@media(max-width:360px){.name{font-size:14px;padding:7px 6px;gap:6px}.portrait{width:32px;height:32px;flex-basis:32px}.grid{gap:8px}.out{padding-right:27px}.badge{width:19px;height:19px;flex-basis:19px;line-height:19px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body><main>
+<header><h1>Who's Still In?</h1><div class="eyebrow">Christmas Day</div></header>
+
+<section aria-labelledby="remaining-title">
+<h2 id="remaining-title">Still in the running <span class="n" id="count"></span></h2>
+<p class="hint" id="remaining-hint">Tap a name when that giver is guessed correctly.</p>
+<div class="grid" id="remaining"></div>
+</section>
+
+<section class="out-section" aria-labelledby="out-title">
+<h2 id="out-title">Out of the running <span class="n" id="out-count"></span></h2>
+<p class="hint">Dashed names still need a match — tap one to record who they gave to. ↶ puts them back in.</p>
+<div class="grid" id="out"></div>
+</section>
+
+<footer class="footer">
+<div class="exports"><h2>Save this year's matches</h2><p class="hint"><span id="matched-count">0</span> of 13 recipients assigned. Export anytime.</p>
+<div class="export-row"><label for="year">Year <input id="year" type="number" inputmode="numeric" min="1900" max="9999" step="1"></label><button type="button" id="export">Export CSV</button></div></div>
+<button type="button" class="reset" id="reset">Restore all names and clear all assignments</button>
+</footer>
+</main>
+
+<div class="matchbar" id="matchbar" aria-hidden="true"><div class="matchbar-inner">
+<span id="mb-portrait"></span>
+<div class="mb-text"><strong id="mb-title"></strong><span>Tap a highlighted name to pick who got the gift</span></div>
+<div class="mb-actions"><button id="cancel" type="button">Cancel</button><button id="remove" type="button">Clear match</button></div>
+</div></div>
+<div class="toast" id="status" role="status" aria-live="polite"></div>
+
+<script>
+(()=>{'use strict';
+// Participant portraits are loaded from the adjacent img/ folder.
+const names=['Alison','Astro','Benjamin','Erica','Googie','Jenny','John','Kate','Katie','Lily','Peter','Roblyn','Ron'];
+const key='secretSantaTapToMatchV1';
+let out=new Set(), assignments={}, selected=null, toastTimer=null;
+const $=id=>document.getElementById(id);
+try{const saved=JSON.parse(localStorage.getItem(key)||'{}');if(Array.isArray(saved.out))out=new Set(saved.out.filter(n=>names.includes(n)));if(saved.assignments&&typeof saved.assignments==='object'){for(const [giver,recipient] of Object.entries(saved.assignments)){if(out.has(giver)&&names.includes(recipient)&&giver!==recipient&&!Object.values(assignments).includes(recipient))assignments[giver]=recipient;}}}catch(e){}
+
+function say(msg){const t=$('status');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600);}
+function save(){try{localStorage.setItem(key,JSON.stringify({out:[...out],assignments}));}catch(e){say('Saving is unavailable in this browser.');}}
+function portrait(name){const img=document.createElement('img');img.className='portrait';img.alt='';img.src=`img/${name.toLowerCase()}.png`;img.onerror=()=>img.remove();return img;}
+function recipientTakenBy(name){return Object.keys(assignments).find(g=>assignments[g]===name);}
+
+// During match mode: is this person a valid recipient for the selected giver?
+function matchState(name){
+  if(!selected)return null;
+  if(name===selected)return 'giving';
+  const owner=recipientTakenBy(name);
+  if(owner&&owner!==selected)return 'unavailable';
+  return assignments[selected]===name?'current':'targetable';
+}
+
+function selectOrAssign(name){
+  if(selected){
+    const st=matchState(name);
+    if(st==='giving'){cancel();return;}
+    if(st==='unavailable'){say(`${name} already got a gift from ${recipientTakenBy(name)}.`);return;}
+    assignments[selected]=name;say(`🎁 ${selected} → ${name}`);selected=null;save();render();return;
+  }
+  if(out.has(name)){selected=name;render();}
+  else{out.add(name);say(`${name} is out of the running.`);save();render();}
+}
+
+function card(name,isOut){
+  const wrap=document.createElement('div');wrap.className='card';
+  const btn=document.createElement('button');btn.type='button';btn.className='name '+(isOut?'out':'remaining');
+  const st=matchState(name);
+  if(st==='current')btn.classList.add('targetable','current');else if(st)btn.classList.add(st);
+  btn.append(portrait(name));
+  const label=document.createElement('span');label.className='label';
+  const subject=document.createElement('span');subject.className='subject';subject.textContent=name;label.append(subject);
+  if(isOut&&assignments[name]){const r=document.createElement('span');r.className='receiver';r.textContent='→ '+assignments[name];label.append(r);}
+  else if(isOut){btn.classList.add('unmatched');if(!st){const q=document.createElement('span');q.className='needs';q.textContent='Gave to ?';label.append(q);}}
+  btn.append(label);
+  if(st==='targetable'||st==='current'){const b=document.createElement('span');b.className='badge target-badge';b.textContent='🎁';b.setAttribute('aria-hidden','true');btn.append(b);}
+  else if(!isOut&&recipientTakenBy(name)&&st!=='unavailable'){const x=document.createElement('span');x.className='badge match-check';x.textContent='✓';x.setAttribute('aria-hidden','true');btn.append(x);}
+  const action=st==='giving'?'Tap to cancel.':st==='unavailable'?'Already received a gift.':st?`Tap to record as ${selected}'s recipient.`:isOut?'Tap to record who they gave to.':'Tap to eliminate giver.';
+  btn.setAttribute('aria-label',`${name}, ${isOut?'out of':'still in'} the running${recipientTakenBy(name)?', recipient already assigned':''}${isOut&&assignments[name]?', gave to '+assignments[name]:''}. ${action}`);
+  if(st==='unavailable')btn.setAttribute('aria-disabled','true');
+  btn.addEventListener('click',()=>selectOrAssign(name));
+  wrap.append(btn);
+  if(isOut){const undo=document.createElement('button');undo.type='button';undo.className='restore';undo.textContent='↶';undo.title='Restore '+name;undo.setAttribute('aria-label','Restore '+name+' to the running');undo.addEventListener('click',()=>{out.delete(name);delete assignments[name];say(`${name} is back in the running.`);save();render();});wrap.append(undo);}
+  return wrap;
+}
+
+function render(){
+  const rem=$('remaining'),elim=$('out');rem.replaceChildren();elim.replaceChildren();
+  const remaining=names.filter(n=>!out.has(n)),eliminated=names.filter(n=>out.has(n));
+  remaining.forEach(n=>rem.append(card(n,false)));eliminated.forEach(n=>elim.append(card(n,true)));
+  if(!remaining.length){const x=document.createElement('div');x.className='empty';x.textContent='Everyone has been identified!';rem.append(x);}
+  if(!eliminated.length){const x=document.createElement('div');x.className='empty';x.textContent='Nobody eliminated yet.';elim.append(x);}
+  $('count').textContent=`(${remaining.length})`;const unmatched=eliminated.filter(n=>!assignments[n]).length;$('out-count').textContent=`(${eliminated.length}${unmatched?` · ${unmatched} to match`:''})`;
+  $('matched-count').textContent=Object.keys(assignments).length;
+  $('remaining-hint').textContent=selected?'Gold names can be picked as the recipient.':'Tap a name when that giver is guessed correctly.';
+  document.body.classList.toggle('matching',!!selected);
+  $('matchbar').setAttribute('aria-hidden',selected?'false':'true');
+  if(selected){
+    $('mb-portrait').replaceChildren(portrait(selected));
+    $('mb-title').textContent=`${selected} gave to…`;
+    $('remove').hidden=!assignments[selected];
+    $('remove').textContent=assignments[selected]?`Clear → ${assignments[selected]}`:'Clear match';
+  }
+}
+
+function cancel(){selected=null;render();}
+$('cancel').addEventListener('click',cancel);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected)cancel();});
+$('remove').addEventListener('click',()=>{if(!selected)return;delete assignments[selected];say(`${selected}'s match cleared.`);selected=null;save();render();});
+$('reset').addEventListener('click',()=>{if(!out.size&&!Object.keys(assignments).length){say('Already reset.');return;}if(!confirm('Restore everyone and delete all recorded matches on this device? Export first if you want to keep them.'))return;out.clear();assignments={};selected=null;save();render();say('All names and assignments restored.');});
+$('year').value=new Date().getFullYear();
+$('export').addEventListener('click',()=>{const n=Number($('year').value);if(!Number.isInteger(n)||n<1900||n>9999){say('Enter a year from 1900 to 9999 first.');return;}const rows=[['Year','Giver','Recipient','Giver Status','Match Status'],...names.map(g=>[String(n),g,assignments[g]||'',out.has(g)?'Identified':'Still in running',assignments[g]?'Matched':'Not assigned'])];const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`secret-santa-${n}-matches.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);say(`Exported ${n} CSV with ${Object.keys(assignments).length} matches.`);});
+render();
+})();
+</script></body></html>
