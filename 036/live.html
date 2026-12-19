@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#F6F6EA"><title>Secret Santa | Live</title>
+<style>
+:root{--cream:#f6f6ea;--red:#cc231e;--green:#0f8a5f;--dkgreen:#0b5e41;--gold:#edb12c;--ink:#3b3834;--muted:#6f6e68}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--cream);font-family:Arial,Helvetica,sans-serif;color:var(--ink);padding:14px 12px calc(40px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+body.matching{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+main{max-width:570px;margin:auto}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px}
+h1{color:var(--red);font-size:24px;margin:0;line-height:1.1}
+.live{font:800 10.5px Arial,sans-serif;letter-spacing:1.2px;text-transform:uppercase;padding:5px 9px;border-radius:20px;white-space:nowrap;background:#e3e3dc;color:#6f6e68;display:flex;align-items:center;gap:6px}
+.live::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.live.viewer{background:#dcefe6;color:var(--dkgreen)}
+.live.recorder{background:#fbeccb;color:#7a5600}
+.live.offline,.live.error{background:#f6dcda;color:#a3201b}
+.live.viewer::before,.live.recorder::before{animation:blink 2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+
+h2{font-size:16px;color:var(--red);margin:0 0 4px;display:flex;align-items:baseline;gap:6px}
+h2 .n{font-size:14px;color:var(--muted);font-weight:700}
+.hint{font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.4}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{min-width:0;position:relative}
+.name{width:100%;min-height:64px;border-radius:12px;padding:9px 10px;font:700 16px Arial,sans-serif;cursor:pointer;display:flex;align-items:center;gap:9px;text-align:left;overflow-wrap:anywhere;transition:opacity .15s,transform .1s,box-shadow .15s,filter .15s,background .3s}
+.name:active{transform:scale(.97)}
+.name.readonly{cursor:default}
+.name.readonly:active{transform:none}
+.portrait{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;border:2px solid #ffffff99;background:#ffffff33}
+.label{min-width:0;flex:1}
+.subject{display:block}
+.remaining{background:var(--red);color:#fff;border:2px solid #b91d19;box-shadow:0 4px 9px #77332224}
+.out{background:#dddeda;color:#797b75;border:2px solid #d2d4cf}
+.recorder-on .out{padding-right:31px}
+.out .portrait{filter:grayscale(1);opacity:.6;border-color:#a5a8a1}
+.receiver{display:block;color:#245b48;font-size:12px;margin-top:3px;font-weight:700}
+.out.unmatched{background:#fbf3ef;color:var(--red);border:2px dashed #d9605c}
+.out.unmatched .portrait{filter:none;opacity:1;border-color:#cc231e44}
+.needs{display:block;font-size:11.5px;color:#a0524e;margin-top:3px;font-weight:700}
+.badge{border-radius:50%;font-size:13px;line-height:22px;width:22px;height:22px;flex:0 0 22px;text-align:center;margin-left:auto}
+.restore{position:absolute;right:2px;top:2px;border:0;background:transparent;color:#62655f;cursor:pointer;font-size:21px;line-height:1;padding:8px;border-radius:7px}
+
+/* Match mode (Recorder only) */
+body.matching .restore{display:none}
+.name.unavailable{opacity:.28;filter:grayscale(1);box-shadow:none;cursor:default}
+.name.targetable{box-shadow:0 0 0 4px var(--gold),0 6px 14px #b07d0a40;animation:pulse 1.6s ease-in-out infinite}
+.name.targetable.out{background:#fff;color:var(--ink);border-color:#fff;border-style:solid}
+.name.targetable.out .portrait{filter:none;opacity:1}
+.name.targetable.current{box-shadow:0 0 0 4px var(--green),0 6px 14px #0f8a5f40}
+.target-badge{background:var(--gold);color:#4a3500;font-size:14px}
+.name.giving{background:var(--dkgreen);color:#fff;border:2px solid var(--dkgreen);box-shadow:0 0 0 4px #0f8a5f55;padding-right:10px}
+.name.giving .portrait{filter:none;opacity:1;border-color:#ffffffaa}
+.name.giving .receiver{color:#cfeee0}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #edb12c99,0 6px 14px #b07d0a40}}
+
+.matchbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--dkgreen);color:#fff;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px #0003;transform:translateY(110%);transition:transform .2s ease}
+.matchbar{visibility:hidden}
+body.matching .matchbar{transform:none;visibility:visible}
+.matchbar-inner{max-width:570px;margin:auto;display:flex;align-items:center;gap:11px}
+.matchbar .portrait{width:42px;height:42px;flex-basis:42px}
+.mb-text{flex:1;min-width:0;line-height:1.3}
+.mb-text strong{display:block;font-size:17px}
+.mb-text span{font-size:13px;color:#cfeee0}
+.mb-actions{display:flex;flex-direction:column;gap:6px}
+.mb-actions button{font:700 13px Arial,sans-serif;border-radius:8px;padding:8px 12px;cursor:pointer;white-space:nowrap}
+#cancel{background:#fff;color:var(--dkgreen);border:0}
+#remove{background:transparent;color:#fff;border:1px solid #ffffff88}
+#remove[hidden]{display:none}
+
+.out-section{margin-top:22px;padding-top:16px;border-top:2px dashed #d8d7cd}
+.out-section h2{color:#737570}
+.empty{grid-column:1/-1;padding:18px;text-align:center;color:#777871;background:#eaeae2;border-radius:12px;font-size:14px;line-height:1.4}
+
+.footer{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.exports{width:100%;border-top:1px solid #d8d7cd;padding-top:16px;text-align:center}
+.exports h2{color:var(--green);justify-content:center}
+.export-row{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.export-row button{background:var(--green);padding:10px 14px;color:#fff;border:0;border-radius:8px;font-weight:700;cursor:pointer}
+.reset{border:0;background:transparent;color:#796b64;text-decoration:underline;cursor:pointer;padding:10px;font-size:13px}
+.reset[hidden]{display:none}
+
+.recorder-box{width:100%;margin-top:14px;padding-top:14px;border-top:1px solid #d8d7cd;text-align:center;font-size:13px;color:var(--muted)}
+.linkbtn{border:0;background:transparent;color:#796b64;text-decoration:underline;cursor:pointer;font-size:13px;padding:6px}
+#signin-form{display:flex;flex-direction:column;gap:8px;max-width:300px;margin:10px auto 0}
+#signin-form[hidden]{display:none}
+#signin-form input{font:16px Arial,sans-serif;padding:10px;border:1px solid #aeafa5;border-radius:8px;background:#fff}
+#signin-form button[type=submit]{background:var(--dkgreen);color:#fff;border:0;border-radius:8px;padding:11px;font-weight:700;font-size:15px;cursor:pointer}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#2f2c28;color:#fff;font-size:14px;padding:10px 14px;border-radius:10px;max-width:calc(100% - 28px);width:max-content;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+body.matching .toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+
+.name:focus-visible,.restore:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #e5a321;outline-offset:3px}
+@media(max-width:360px){.name{font-size:14px;padding:7px 6px;gap:6px}.portrait{width:32px;height:32px;flex-basis:32px}.grid{gap:8px}.recorder-on .out{padding-right:27px}.badge{width:19px;height:19px;flex-basis:19px;line-height:19px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body><main>
+<header><h1>Who's Still In?</h1><div class="live" id="live">Connecting</div></header>
+
+<section aria-labelledby="remaining-title">
+<h2 id="remaining-title">Still in the running <span class="n" id="count"></span></h2>
+<p class="hint" id="remaining-hint"></p>
+<div class="grid" id="remaining"></div>
+</section>
+
+<section class="out-section" aria-labelledby="out-title">
+<h2 id="out-title">Out of the running <span class="n" id="out-count"></span></h2>
+<p class="hint" id="out-hint"></p>
+<div class="grid" id="out"></div>
+</section>
+
+<footer class="footer">
+<div class="exports"><h2>Save this year's matches</h2><p class="hint"><span id="matched-count">0</span> of 13 recipients assigned. Export anytime.</p>
+<div class="export-row"><button type="button" id="export">Export CSV</button></div></div>
+<button type="button" class="reset" id="reset" hidden>Restore all names and clear all assignments</button>
+<div class="recorder-box">
+  <div id="auth-line"></div>
+  <form id="signin-form" hidden autocomplete="on">
+    <input id="email" type="email" autocomplete="username" placeholder="Recorder email" required>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button type="submit">Sign in as Recorder</button>
+  </form>
+</div>
+</footer>
+</main>
+
+<div class="matchbar" id="matchbar" aria-hidden="true"><div class="matchbar-inner">
+<span id="mb-portrait"></span>
+<div class="mb-text"><strong id="mb-title"></strong><span>Tap a highlighted name to pick who got the gift</span></div>
+<div class="mb-actions"><button id="cancel" type="button">Cancel</button><button id="remove" type="button">Clear match</button></div>
+</div></div>
+<div class="toast" id="status" role="status" aria-live="polite"></div>
+
+<script type="module">
+// ===================== SETTINGS =====================
+// Only apiKey needs filling in: Firebase console → ⚙ Project settings → General → "Web API Key".
+// (These values are meant to be public; security comes from the database rules.)
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAgJoEa4tiS5k5FmAjQdvqrOgdfKPEPJCY',
+  authDomain: 'secret-santa-live-951d9.firebaseapp.com',
+  databaseURL: 'https://secret-santa-live-951d9-default-rtdb.firebaseio.com',
+  projectId: 'secret-santa-live-951d9',
+};
+const RECORDER_UID = '07stQs8WIdgYwKcrzOUaDSldf0z1';
+const YEAR = 2026;                      // game lives at games/<YEAR>
+const names = ['Alison','Astro','Benjamin','Erica','Googie','Jenny','John','Kate','Katie','Lily','Peter','Roblyn','Ron'];
+// ====================================================
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getDatabase, ref, onValue, set, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js';
+
+const $ = id => document.getElementById(id);
+let out = new Set(), assignments = {}, selected = null;
+let loaded = false, user = null, isRecorder = false;
+let connected = false, everConnected = false, pending = 0, readError = null;
+let toastTimer = null, gameRef = null, auth = null;
+
+function say(msg){const t=$('status');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2800);}
+function portrait(name){const img=document.createElement('img');img.className='portrait';img.alt='';img.src=`img/${name.toLowerCase()}.png`;img.onerror=()=>img.remove();return img;}
+function recipientTakenBy(name){return Object.keys(assignments).find(g=>assignments[g]===name);}
+
+// ---------- Live status badge ----------
+function updateBadge(){
+  const b=$('live');let cls='',txt;
+  if(readError){cls='error';txt='No access';}
+  else if(!everConnected&&!loaded){txt='Connecting';}
+  else if(!connected){cls='offline';txt=pending?`Offline · ${pending} unsaved`:'Offline';}
+  else if(pending){cls=isRecorder?'recorder':'viewer';txt='Saving…';}
+  else if(isRecorder){cls='recorder';txt='Live · Recorder';}
+  else{cls='viewer';txt='Live · Viewer';}
+  b.className='live '+cls;b.textContent=txt;
+}
+
+// ---------- Writing (Recorder only) ----------
+function commit(newOut,newAssign,msg){
+  if(!isRecorder)return;
+  out=newOut;assignments=newAssign;selected=null;render();   // update screen immediately
+  pending++;updateBadge();
+  if(msg)say(msg);
+  set(gameRef,{
+    eliminated:Object.fromEntries([...newOut].map(n=>[n,true])),
+    assignments:newAssign,
+    updatedAt:serverTimestamp()
+  }).catch(e=>{
+    say(e&&e.code&&/permission/i.test(e.code)?'Not saved — this account isn’t allowed to edit.':'Not saved — '+(e&&e.message||'unknown error'));
+  }).finally(()=>{pending--;updateBadge();});
+}
+
+function selectOrAssign(name){
+  if(!isRecorder||!loaded)return;
+  if(selected){
+    if(name===selected){selected=null;render();return;}
+    const owner=recipientTakenBy(name);
+    if(owner&&owner!==selected){say(`${name} already got a gift from ${owner}.`);return;}
+    commit(new Set(out),{...assignments,[selected]:name},`🎁 ${selected} → ${name}`);return;
+  }
+  if(out.has(name)){selected=name;render();}
+  else{const o=new Set(out);o.add(name);commit(o,{...assignments},`${name} is out of the running.`);}
+}
+
+function matchState(name){
+  if(!selected)return null;
+  if(name===selected)return 'giving';
+  const owner=recipientTakenBy(name);
+  if(owner&&owner!==selected)return 'unavailable';
+  return assignments[selected]===name?'current':'targetable';
+}
+
+// ---------- Rendering ----------
+function card(name,isOut){
+  const wrap=document.createElement('div');wrap.className='card';
+  const btn=document.createElement('button');btn.type='button';btn.className='name '+(isOut?'out':'remaining');
+  if(!isRecorder){btn.classList.add('readonly');btn.tabIndex=-1;}
+  const st=isRecorder?matchState(name):null;
+  if(st==='current')btn.classList.add('targetable','current');else if(st)btn.classList.add(st);
+  btn.append(portrait(name));
+  const label=document.createElement('span');label.className='label';
+  const subject=document.createElement('span');subject.className='subject';subject.textContent=name;label.append(subject);
+  if(isOut&&assignments[name]){const r=document.createElement('span');r.className='receiver';r.textContent='→ '+assignments[name];label.append(r);}
+  else if(isOut){btn.classList.add('unmatched');if(!st){const q=document.createElement('span');q.className='needs';q.textContent='Gave to ?';label.append(q);}}
+  btn.append(label);
+  if(st==='targetable'||st==='current'){const b=document.createElement('span');b.className='badge target-badge';b.textContent='🎁';b.setAttribute('aria-hidden','true');btn.append(b);}
+  const status=`${name}, ${isOut?'out of':'still in'} the running${recipientTakenBy(name)?', has received a gift':''}${isOut?(assignments[name]?', gave to '+assignments[name]:', recipient not yet known'):''}.`;
+  const action=!isRecorder?'':st==='giving'?' Tap to cancel.':st==='unavailable'?' Already received a gift.':st?` Tap to record as ${selected}'s recipient.`:isOut?' Tap to record who they gave to.':' Tap to eliminate giver.';
+  btn.setAttribute('aria-label',status+action);
+  if(!isRecorder||st==='unavailable')btn.setAttribute('aria-disabled','true');
+  btn.addEventListener('click',()=>selectOrAssign(name));
+  wrap.append(btn);
+  if(isOut&&isRecorder){
+    const undo=document.createElement('button');undo.type='button';undo.className='restore';undo.textContent='↶';undo.title='Restore '+name;undo.setAttribute('aria-label','Restore '+name+' to the running');
+    undo.addEventListener('click',()=>{const o=new Set(out);o.delete(name);const a={...assignments};delete a[name];commit(o,a,`${name} is back in the running.`);});
+    wrap.append(undo);
+  }
+  return wrap;
+}
+
+function emptyMsg(text){const x=document.createElement('div');x.className='empty';x.textContent=text;return x;}
+
+function render(){
+  const rem=$('remaining'),elim=$('out');rem.replaceChildren();elim.replaceChildren();
+  document.body.classList.toggle('recorder-on',isRecorder);
+  if(!loaded){
+    rem.append(emptyMsg(readError||'Loading the board…'));
+    $('count').textContent='';$('out-count').textContent='';$('remaining-hint').textContent='';$('out-hint').textContent='';
+    document.body.classList.remove('matching');return;
+  }
+  const remaining=names.filter(n=>!out.has(n)),eliminated=names.filter(n=>out.has(n));
+  remaining.forEach(n=>rem.append(card(n,false)));eliminated.forEach(n=>elim.append(card(n,true)));
+  if(!remaining.length)rem.append(emptyMsg('Everyone has been identified!'));
+  if(!eliminated.length)elim.append(emptyMsg('Nobody eliminated yet.'));
+  const unmatched=eliminated.filter(n=>!assignments[n]).length;
+  $('count').textContent=`(${remaining.length})`;
+  $('out-count').textContent=`(${eliminated.length}${unmatched?` · ${unmatched} to match`:''})`;
+  $('matched-count').textContent=Object.keys(assignments).length;
+  $('remaining-hint').textContent=!isRecorder?'This board updates live as givers are guessed.':selected?'Gold names can be picked as the recipient.':'Tap a name when that giver is guessed correctly.';
+  $('out-hint').textContent=isRecorder?'Dashed names still need a match — tap one to record who they gave to. ↶ puts them back in.':'Dashed names haven’t been matched to a recipient yet.';
+  $('reset').hidden=!isRecorder;
+  document.body.classList.toggle('matching',!!selected);
+  $('matchbar').setAttribute('aria-hidden',selected?'false':'true');
+  if(selected){
+    $('mb-portrait').replaceChildren(portrait(selected));
+    $('mb-title').textContent=`${selected} gave to…`;
+    $('remove').hidden=!assignments[selected];
+    $('remove').textContent=assignments[selected]?`Clear → ${assignments[selected]}`:'Clear match';
+  }
+}
+
+function renderAuth(){
+  const line=$('auth-line');line.replaceChildren();
+  const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='linkbtn';b.textContent=text;b.addEventListener('click',fn);return b;};
+  if(isRecorder){line.append('Signed in as Recorder · ',btn('Sign out',()=>signOut(auth)));$('signin-form').hidden=true;}
+  else if(user){line.append('This account can’t edit the board. ',btn('Sign out',()=>signOut(auth)));}
+  else if($('signin-form').hidden){line.append(btn('Recorder sign-in',()=>{$('signin-form').hidden=false;renderAuth();$('email').focus();}));}
+  else{line.append(btn('Cancel sign-in',()=>{$('signin-form').hidden=true;renderAuth();}));}
+}
+
+// ---------- Static controls ----------
+$('cancel').addEventListener('click',()=>{selected=null;render();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&selected){selected=null;render();}});
+$('remove').addEventListener('click',()=>{if(!selected)return;const a={...assignments};const g=selected;delete a[g];commit(new Set(out),a,`${g}'s match cleared.`);});
+$('reset').addEventListener('click',()=>{
+  if(!isRecorder)return;
+  if(!out.size&&!Object.keys(assignments).length){say('Already reset.');return;}
+  if(!confirm('Restore everyone and delete all recorded matches for EVERYONE watching? Export first if you want to keep them.'))return;
+  commit(new Set(),{},'Board reset for everyone.');
+});
+$('export').addEventListener('click',()=>{
+  const n=YEAR;
+  const rows=[['Year','Giver','Recipient','Giver Status','Match Status'],...names.map(g=>[String(n),g,assignments[g]||'',out.has(g)?'Identified':'Still in running',assignments[g]?'Matched':'Not assigned'])];
+  const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=`secret-santa-${n}-matches.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  say(`Exported ${n} CSV with ${Object.keys(assignments).length} matches.`);
+});
+$('signin-form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  try{await signInWithEmailAndPassword(auth,$('email').value.trim(),$('password').value);$('password').value='';}
+  catch(err){say(/invalid|wrong|user-not-found|credential/i.test(err.code||'')?'Email or password not recognized.':'Sign-in failed — '+(err.code||err.message));}
+});
+
+// ---------- Firebase wiring ----------
+if(FIREBASE_CONFIG.apiKey.startsWith('PASTE')){
+  readError='Setup needed: paste the Web API Key into FIREBASE_CONFIG at the top of this file.';
+  updateBadge();render();renderAuth();
+}else{
+  const app=initializeApp(FIREBASE_CONFIG);
+  auth=getAuth(app);
+  const db=getDatabase(app);
+  gameRef=ref(db,`games/${YEAR}`);
+
+  onValue(ref(db,'.info/connected'),snap=>{
+    connected=snap.val()===true;if(connected)everConnected=true;updateBadge();
+  });
+
+  onValue(gameRef,snap=>{
+    const v=snap.val()||{};
+    const el=v.eliminated&&typeof v.eliminated==='object'?v.eliminated:{};
+    out=new Set(names.filter(n=>el[n]===true));
+    const a={};
+    if(v.assignments&&typeof v.assignments==='object'){
+      for(const [g,r] of Object.entries(v.assignments)){
+        if(out.has(g)&&names.includes(r)&&g!==r&&!Object.values(a).includes(r))a[g]=r;
+      }
+    }
+    assignments=a;loaded=true;readError=null;
+    if(selected&&!out.has(selected))selected=null;
+    updateBadge();render();
+  },err=>{
+    readError='Can’t read the board ('+(err&&err.code||'error')+'). Check the database rules.';
+    updateBadge();render();
+  });
+
+  onAuthStateChanged(auth,u=>{
+    user=u;isRecorder=!!u&&u.uid===RECORDER_UID;
+    if(!isRecorder)selected=null;
+    updateBadge();render();renderAuth();
+  });
+  render();renderAuth();updateBadge();
+}
+</script></body></html>
