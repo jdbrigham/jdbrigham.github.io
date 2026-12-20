@@ -9,6 +9,7 @@
   --alison: #6600cc;
   --astro: #ff6633;
   --benjamin: #3399cc;
+  --erica: #e467da;
   --googie: #ffff33;
   --jenny: #cc33cc;
   --john: #336633;
@@ -333,7 +334,7 @@ label[for="2025"] {
   top: 100px;
 }
 
-.recipient[data-person="Erika"] {
+.recipient[data-person="Erica"] {
   top: 150px;
 }
 

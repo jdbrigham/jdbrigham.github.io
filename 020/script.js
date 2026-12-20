@@ -2,7 +2,7 @@ const participants = [
     "Alison",
     "Astro",
     "Benjamin",
-    "Erika",
+    "Erica",
     "Googie",
     "Jenny",
     "John",
@@ -18,7 +18,7 @@ const photos = {
     Alison: "img/alison.png",
     Astro: "img/astro.png",
     Benjamin: "img/benjamin.png",
-    Erika: "img/erika.png",
+    Erica: "img/erica.png",
     Googie: "img/googie.png",
     Jenny: "img/jenny.png",
     John: "img/john.png",
@@ -124,7 +124,7 @@ const exchanges = {
         ["Alison", "Kate"],
         ["Astro", "Lily"],
         ["Benjamin", "Jenny"],
-        ["Erika", "Astro"],
+        ["Erica", "Astro"],
         ["Googie", "Benjamin"],
         ["Jenny", "Roblyn"],
         ["John", "Peter"],
@@ -133,7 +133,7 @@ const exchanges = {
         ["Lily", "Katie"],
         ["Peter", "Googie"],
         ["Roblyn", "Ron"],
-        ["Ron", "Erika"]
+        ["Ron", "Erica"]
     ]
 
 };
