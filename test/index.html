@@ -1,15 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pocket Cyclorama</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101715;color:#f3f5f2}main{min-height:100dvh;display:flex;flex-direction:column}.viewer{position:relative;flex:1;min-height:62dvh;display:grid;place-items:center;overflow:hidden;background:#d9d5cd;user-select:none;-webkit-user-select:none}[hidden]{display:none!important}
-
-.viewer img{position:absolute;width:100%;height:100%;object-fit:contain;transition:opacity .15s}
-
-.viewer img.foreground{z-index:2;width:auto;max-width:92%;height:62%;max-height:82%;bottom:17%;left:50%;transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none}
-
-.placeholder{padding:2rem;text-align:center;color:#d4e4db}.placeholder strong{display:block;font-size:clamp(2.5rem,10vw,5rem);font-weight:300}.placeholder small{display:block;margin-top:1rem;opacity:.8}.badge{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;background:#101715b8;border-radius:20px;padding:7px 12px;font-size:12px}.bottom{padding:18px 20px max(24px,env(safe-area-inset-bottom));background:#17221e}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}button{border:0;border-radius:10px;background:#b6e2c8;color:#102218;padding:12px 16px;font-weight:750;font-size:15px}button.secondary{background:#33473d;color:#fff}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}.status{font-size:13px;color:#c3d0c9;margin:12px 0;min-height:2.5em}.index{font-variant-numeric:tabular-nums;font-weight:700}input{width:100%;accent-color:#b6e2c8}.hint{font-size:12px;color:#a7b7ae;margin:7px 0 0}h1{font-size:17px;margin:0 0 12px;font-weight:600}#wall{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#wall:active{cursor:grabbing}
-.badge{z-index:4}.viewer img.foreground{z-index:3}.viewer .view-toggle{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:12px;background:#101715b8;color:#fff;border-radius:20px;padding:0 16px;min-height:44px;font-size:13px;font-weight:600}.immersive .bottom{display:none}.immersive .viewer{min-height:100dvh}</style></head>
-<body><main><div class="viewer" aria-label="Current panorama photograph"><canvas id="wall" role="img" aria-label="Curved gallery wall of photographs surrounding the viewer"></canvas><img class="foreground" id="figure" src="photos/ab-front.png" alt="Stationary foreground figure" hidden><div class="badge" id="badge">Photo 01 / 08</div><button class="view-toggle" id="toggle" type="button" aria-pressed="false">Full view</button></div>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,sans-serif}*{box-sizing:border-box}body{margin:0;background:#101715;color:#f3f5f2}main{min-height:100dvh;display:flex;flex-direction:column}.viewer{position:relative;flex:1;min-height:62dvh;display:grid;place-items:center;overflow:hidden;background:#d9d5cd;user-select:none;-webkit-user-select:none}[hidden]{display:none!important}.viewer img{position:absolute;width:100%;height:100%;object-fit:contain;transition:opacity .15s}.viewer img.foreground{z-index:2;width:auto;max-width:92%;height:82%;max-height:82%;bottom:0;left:50%;transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none}.placeholder{padding:2rem;text-align:center;color:#d4e4db}.placeholder strong{display:block;font-size:clamp(2.5rem,10vw,5rem);font-weight:300}.placeholder small{display:block;margin-top:1rem;opacity:.8}.badge{position:absolute;top:max(16px,env(safe-area-inset-top));left:16px;background:#101715b8;border-radius:20px;padding:7px 12px;font-size:12px}.bottom{padding:18px 20px max(24px,env(safe-area-inset-bottom));background:#17221e}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}button{border:0;border-radius:10px;background:#b6e2c8;color:#102218;padding:12px 16px;font-weight:750;font-size:15px}button.secondary{background:#33473d;color:#fff}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}.status{font-size:13px;color:#c3d0c9;margin:12px 0;min-height:2.5em}.index{font-variant-numeric:tabular-nums;font-weight:700}input{width:100%;accent-color:#b6e2c8}.hint{font-size:12px;color:#a7b7ae;margin:7px 0 0}h1{font-size:17px;margin:0 0 12px;font-weight:600}#wall{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}#wall:active{cursor:grabbing}
+.badge{z-index:4}.viewer img.foreground{z-index:3}.viewer .view-toggle{position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));right:12px;background:#101715b8;color:#fff;border-radius:20px;padding:0 16px;min-height:44px;font-size:13px;font-weight:600}.viewer .swap{top:calc(max(12px,env(safe-area-inset-top)) + 54px)}
+.phone{--shot-opacity:0.85;--shot-saturation:0.55; /* the shot on the phone: 1 = as taken, lower = fainter / greyer */
+ position:absolute;z-index:3;left:50%;bottom:-7%;height:50%;aspect-ratio:9/19.5;transform:translateX(-50%) rotate(-2deg);
+ background:linear-gradient(135deg,#3a3a3e,#151517 40%,#2a2a2d);border-radius:13%/6%;box-shadow:0 10px 30px #0008,inset 0 0 0 1.5px #77777c;pointer-events:none}
+.phone .screen{position:absolute;inset:1.6% 3.6%;border-radius:10.5%/4.9%;overflow:hidden;background:#050505}
+.phone .screen:before{content:"";position:absolute;z-index:2;top:2%;left:50%;width:30%;height:3.6%;transform:translateX(-50%);border-radius:99px;background:#000}
+.phone .viewfinder{position:absolute;left:0;right:0;top:13%;aspect-ratio:3/4;background:#111;overflow:hidden}
+.phone .viewfinder:after{content:"";position:absolute;inset:0;background:linear-gradient(#fff2,#fff2) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff2,#fff2) 66.6% 0/1px 100% no-repeat,linear-gradient(#fff2,#fff2) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff2,#fff2) 0 66.6%/100% 1px no-repeat}
+.phone .viewfinder img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;filter:saturate(var(--shot-saturation));transition:opacity .25s}
+.phone .viewfinder img.on{opacity:var(--shot-opacity)}
+.phone .flash{position:absolute;inset:0;z-index:3;background:#fff;opacity:0;pointer-events:none}
+.phone .flash.go{animation:flash .35s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+.phone .shutter{position:absolute;left:50%;bottom:5.5%;width:19%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:#fff;box-shadow:0 0 0 2px #050505,0 0 0 4px #fff}
+.phone .label{position:absolute;left:0;right:0;top:7.5%;text-align:center;color:#ffd60a;font-size:clamp(7px,1.4vh,12px);letter-spacing:.08em}
+.immersive .bottom{display:none}.immersive .viewer{min-height:100dvh}</style></head>
+<body><main><div class="viewer" aria-label="Current panorama photograph"><canvas id="wall" role="img" aria-label="Curved gallery wall of photographs surrounding the viewer"></canvas><img class="foreground" id="figure" src="photos/jb-front.png" alt="The subject, standing across the platform" hidden><div class="phone" id="phone" aria-hidden="true"><div class="screen"><div class="label">PHOTO</div><div class="viewfinder"><img id="shot" alt=""></div><div class="flash" id="flash"></div><div class="shutter"></div></div></div><div class="badge" id="badge">Photo 01 / 08</div><button class="view-toggle" id="toggle" type="button" aria-pressed="false">Full view</button><button class="view-toggle swap" id="swap" type="button">Swap</button></div>
 <div class="bottom"><h1>Pocket Cyclorama</h1><div class="row"><button id="enable" type="button">Enable phone rotation</button><button id="recenter" type="button" class="secondary">Recenter</button><span class="index" id="angle">0°</span></div><p class="status" id="status" aria-live="polite">You are standing inside a ring of photographs. Tap Enable, then turn with your phone held upright, or drag the wall.</p><label for="manual">Manual preview / fallback</label><input id="manual" type="range" min="0" max="359" step="1" value="0"><p class="hint">Keep <strong>jb-front.png</strong> in the photos folder. The figure is fixed in the foreground and is not affected by the rotation control.</p><p class="hint">Each 45° turn brings the next panel to center. Tilting the phone looks up or down a little. The starting direction is calibrated when you enable rotation or tap Recenter.</p></div></main>
 <script>
 (()=>{'use strict';
@@ -38,7 +46,34 @@ const ROOM={
 };
 ROOM.floor=-ROOM.eyeHeight;ROOM.panelBottom=ROOM.floor+ROOM.gapBelow;ROOM.panelTop=ROOM.panelBottom+ROOM.panelHeight;
 const el=id=>document.getElementById(id), status=el('status'),manual=el('manual');
-const figure=el('figure');figure.onload=()=>{figure.hidden=false};figure.onerror=()=>{figure.hidden=true};if(figure.complete&&figure.naturalWidth>0)figure.hidden=false;
+// Who is where. Each pair is the subject facing the camera, plus the photographer's original shots, one per
+// capture direction, in the same order as the photos list. With no shots listed, the panel photos are used.
+const PAIRS=[
+ {subject:'',shots:['originals/IMG_5159.png','originals/IMG_5160.png','originals/IMG_5161.png','originals/IMG_5162.png','originals/IMG_5163.png','originals/IMG_5164.png','originals/IMG_5165.png','originals/IMG_5153.png','originals/IMG_5155.png','originals/IMG_5156.png','originals/IMG_5157.png','originals/IMG_5158.png',]}, // e.g. ['originals/IMG_0808.jpg','originals/IMG_0809.jpg', ...]
+ {subject:'',shots:['originals/IMG_0805.png','originals/IMG_0806.png','originals/IMG_0807.png','originals/IMG_0808.png','originals/IMG_0809.png','originals/IMG_0810.png','originals/IMG_0811.png','originals/IMG_0812.png','originals/IMG_0813.png','originals/IMG_0814.png','originals/IMG_0815.png','originals/IMG_0816.png','originals/IMG_0817.png']}
+];
+const SNAP=8; // degrees either side of a capture direction within which the phone shows that shot
+let pair=0,shown=-2,ready=false;
+const figure=el('figure'),shot=el('shot'),flash=el('flash');
+figure.onload=()=>{figure.hidden=false};figure.onerror=()=>{figure.hidden=true};
+function showPair(n){
+ pair=n;figure.src=PAIRS[n].subject;shown=-2;
+ document.body.classList.toggle('swapped',n===1); // lets each pair have its own size and position in the CSS
+ if(ready)updatePhone(current);
+}
+// Show a shot only when the view points at (or near) one of the capture directions
+function updatePhone(angle){
+ const step=360/photos.length,pos=wrap(angle*ROOM.direction)/step,i=Math.round(pos)%photos.length;
+ const want=Math.abs(pos-Math.round(pos))*step<=SNAP?i:-1;
+ if(want===shown)return;shown=want;
+ shot.classList.remove('on');
+ if(want<0)return;
+ const list=PAIRS[pair].shots,src=list[want]||photos[want];
+ const reveal=()=>{if(shown!==want)return;shot.classList.add('on');flash.classList.remove('go');void flash.offsetWidth;flash.classList.add('go')};
+ if(shot.getAttribute('src')===src&&shot.complete){reveal();return}
+ shot.onload=reveal;shot.onerror=()=>{};shot.src=src;
+}
+showPair(0);
 let heading=null,origin=null,level=null,enabled=false,received=false,lastHeading=null;
 const wrap=a=>((a%360)+360)%360;
 const signed=a=>((a+540)%360)-180;
@@ -304,7 +339,7 @@ function tick(now){
  const left=signed(target-current),tilt=pitch-pitchNow;
  if(Math.abs(left)<0.02&&Math.abs(tilt)<0.02){current=target;pitchNow=pitch;column=1}
  else{current=wrap(current+left*ease);pitchNow+=tilt*ease;column=frameTime>25?2:1;raf=requestAnimationFrame(tick)}
- draw();
+ draw();updatePhone(current);
 }
 function requestDraw(){if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
 function render(angle){
@@ -351,7 +386,8 @@ canvas.addEventListener('pointermove',e=>{
  displayAngle(drag.angle-ROOM.direction*dx*(W/canvas.clientWidth)*(1+d)/f/RAD);
 });
 ['pointerup','pointercancel'].forEach(t=>canvas.addEventListener(t,()=>{drag=null}));
+el('swap').addEventListener('click',()=>showPair((pair+1)%PAIRS.length));
 el('toggle').addEventListener('click',()=>{const on=document.body.classList.toggle('immersive');el('toggle').textContent=on?'Show controls':'Full view';el('toggle').setAttribute('aria-pressed',on)});
-render(0);new ResizeObserver(layout).observe(canvas);layout();
+ready=true;render(0);new ResizeObserver(layout).observe(canvas);layout();
 })();
 </script></body></html>
