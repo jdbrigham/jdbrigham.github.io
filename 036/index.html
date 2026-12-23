@@ -4,78 +4,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Folding Photo Cube</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <title>Photo Cube</title>
   <style>
     :root {
       --bg: #101216;
       --bg-glow: #20242b;
-      --panel: #191c22;
-      --line: #30353e;
-      --ink: #eceef1;
       --muted: #969da8;
       --amber: #ffb454;
-      --amber-ink: #241703;
-      --paper: #d9d0b9;
-      --s: 240px; /* cube edge in px; set from the stage size by layout() */
+      --s: 240px;
+      /* cube edge in px; set from the window size by layout() */
     }
 
-    * { box-sizing: border-box }
+    * {
+      box-sizing: border-box
+    }
 
-    [hidden] { display: none !important }
-
-    html, body { height: 100% }
+    html,
+    body {
+      height: 100%;
+      margin: 0
+    }
 
     body {
-      margin: 0;
-      display: grid;
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      height: 100vh;
-      height: 100dvh;
       overflow: hidden;
-      color: var(--ink);
-      background: radial-gradient(ellipse at 50% 42%, var(--bg-glow) 0, var(--bg) 68%);
-      font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+      background: radial-gradient(ellipse at 50% 45%, var(--bg-glow) 0, var(--bg) 68%);
     }
 
-    header {
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 2px 16px;
-      padding: 16px 22px 0;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      letter-spacing: -.01em;
-    }
-
-    .sub {
-      margin: 0;
-      color: var(--muted);
-      font: 400 .76rem "IBM Plex Mono", ui-monospace, monospace;
-    }
-
-    /* ---------- 3D stage ----------
-       Nothing between .stage and .skin may set overflow, opacity, filter or
-       clip-path: any of those flattens preserve-3d, in Safari especially. */
+    /* Nothing between .stage and .skin may set overflow, opacity, filter or clip-path:
+       any of those flattens preserve-3d, in Safari especially. */
     .stage {
-      position: relative;
-      min-height: 0;
+      position: fixed;
+      inset: 0;
       perspective: calc(var(--s) * 4.5);
       perspective-origin: 50% 50%;
       touch-action: none;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      cursor: grab;
     }
 
-    .stage.can-rotate { cursor: grab }
-    .stage.dragging { cursor: grabbing }
+    .stage.dragging {
+      cursor: grabbing
+    }
 
     .rig {
       position: absolute;
@@ -85,34 +56,36 @@
       height: 0;
       transform-style: preserve-3d;
       -webkit-transform-style: preserve-3d;
-      transform-origin: 0 0 0;
       pointer-events: none;
     }
 
     .face {
       position: absolute;
+      left: calc(var(--s) / -2);
+      top: calc(var(--s) / -2);
       width: var(--s);
       height: var(--s);
-      transform-style: preserve-3d;
-      -webkit-transform-style: preserve-3d;
-    }
-
-    .root { left: calc(var(--s) / -2); top: calc(var(--s) / -2) }
-    .h-top { left: 0; top: -100%; transform-origin: 50% 100% }
-    .h-bottom { left: 0; top: 100%; transform-origin: 50% 0 }
-    .h-left { left: -100%; top: 0; transform-origin: 100% 50% }
-    .h-right { left: 100%; top: 0; transform-origin: 0 50% }
-
-    .skin, .paper {
-      position: absolute;
-      inset: -.4px; /* hides antialiasing hairlines along the cube's edges */
+      overflow: hidden;
+      /* what shows through the clear acrylic wall around the photo */
+      background: linear-gradient(135deg, #7a828c, #434951 55%, #565d66);
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
+      outline: 1px solid transparent;
+      /* smooths the edges in Safari */
+      --rim: calc(var(--s) * .036);   /* thickness of the acrylic wall at each edge */
+      --inset: calc(var(--s) * .012); /* how far the photo sits in from the edge */
     }
 
-    .skin { overflow: hidden; background: #2a2e36 }
+    /* The print, set in from the edge like a photo slid into an acrylic cube */
+    .photo {
+      position: absolute;
+      inset: var(--inset);
+      z-index: 0;
+      overflow: hidden;
+      background: #2a2e36;
+    }
 
-    .skin img {
+    .face img {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -123,7 +96,9 @@
       transition: opacity 1s ease;
     }
 
-    .skin img.shown { opacity: 1 }
+    .face img.shown {
+      opacity: 1
+    }
 
     .missing {
       position: absolute;
@@ -133,56 +108,143 @@
       gap: .3em;
       text-align: center;
       color: var(--muted);
-      font: 400 clamp(.6rem, calc(var(--s) * .05), .95rem) "IBM Plex Mono", ui-monospace, monospace;
+      font: 400 clamp(.6rem, calc(var(--s) * .05), .95rem) ui-monospace, monospace;
     }
 
     .missing b {
       color: var(--amber);
-      font: 700 calc(var(--s) * .3) / 1 "Space Grotesk", sans-serif;
+      font: 700 calc(var(--s) * .3) / 1 ui-sans-serif, system-ui, sans-serif;
     }
 
-    .skin.no-photo img { display: none }
-    .skin.no-photo .missing { display: grid }
-
-    .shade { position: absolute; inset: 0; z-index: 3; background: #05070b; opacity: 0 }
-
-    /* Candle light seen through each photo from inside the closed cube. Three layers:
-       a soft-light wash that warms the middle and darkens the corners, a hot spot nearest
-       the flame, and a thin rim where light leaks through the seams. Only their opacity
-       and the hot spot's position change per frame, which keeps the flicker cheap. */
-    .tint, .hot, .rim { position: absolute; pointer-events: none; opacity: 0 }
-
-    .tint {
-      inset: 0;
-      z-index: 5;
-      mix-blend-mode: soft-light;
-      background: radial-gradient(circle at 50% 60%, #ffd9a0 0, #e8944a 42%, #3a1c08 100%);
+    .face.no-photo img {
+      display: none
     }
 
-    .hot {
-      inset: -25%;
-      z-index: 6;
-      mix-blend-mode: screen;
-      background: radial-gradient(circle at 50% 50%, rgba(255, 196, 120, .8) 0, rgba(255, 140, 50, .32) 22%, rgba(255, 110, 30, 0) 46%);
+    .face.no-photo .missing {
+      display: grid
     }
 
+    /* Acrylic wall: a clear bevelled band along every edge, a bright polished
+       outer edge, and a dark seam where the wall meets the photo. Two faces'
+       bands meet at each cube edge and read as one thick plastic join. */
     .rim {
+      position: absolute;
       inset: 0;
-      z-index: 7;
-      mix-blend-mode: screen;
-      box-shadow: inset 0 0 0 1.5px rgba(255, 205, 140, .7), inset 0 0 calc(var(--s) * .06) rgba(255, 150, 60, .5);
+      z-index: 2;
+      pointer-events: none;
+      border: var(--rim) solid transparent;
+      border-image: linear-gradient(135deg,
+          rgba(255, 255, 255, .55), rgba(235, 242, 250, .16) 30%,
+          rgba(235, 242, 250, .07) 62%, rgba(255, 255, 255, .32)) 1;
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, .38),
+        inset 0 0 calc(var(--s) * .025) rgba(0, 0, 0, .32);
     }
 
-    .score { position: absolute; z-index: 8; pointer-events: none }
-    .h-top > .skin .score { left: 0; right: 0; bottom: 0; border-bottom: 1px dashed rgba(255, 255, 255, .6) }
-    .h-bottom > .skin .score { left: 0; right: 0; top: 0; border-top: 1px dashed rgba(255, 255, 255, .6) }
-    .h-left > .skin .score { top: 0; bottom: 0; right: 0; border-right: 1px dashed rgba(255, 255, 255, .6) }
-    .h-right > .skin .score { top: 0; bottom: 0; left: 0; border-left: 1px dashed rgba(255, 255, 255, .6) }
+    .rim::before {
+      /* polished outer edge */
+      content: "";
+      position: absolute;
+      inset: calc(var(--rim) * -1);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, .7),
+        inset 0 0 0 2px rgba(255, 255, 255, .14);
+    }
 
-    .paper {
-      transform: rotateY(180deg);
-      background: var(--paper);
-      box-shadow: inset 0 0 calc(var(--s) * .14) rgba(50, 38, 15, .4);
+    .rim::after {
+      /* light catching the inner lip of the wall */
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-top: 1px solid rgba(255, 255, 255, .3);
+      border-left: 1px solid rgba(255, 255, 255, .18);
+    }
+
+    .shade {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: #05070b;
+      opacity: 0
+    }
+
+    /* Gloss on the outer surface: a soft glint that slides as the face turns
+       toward or away from the light, plus a faint window-like streak. */
+    .gloss {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      --hx: 0%;
+      --hy: 0%;
+      --spec: 0;
+      background:
+        radial-gradient(farthest-side at calc(50% + var(--hx)) calc(50% + var(--hy)),
+          rgba(255, 255, 255, calc(var(--spec) * .42)), rgba(255, 255, 255, 0) 80%),
+        linear-gradient(118deg,
+          rgba(255, 255, 255, 0) 34%, rgba(255, 255, 255, .13) 44%,
+          rgba(255, 255, 255, .04) 52%, rgba(255, 255, 255, 0) 62%)
+        calc(50% - var(--hx) * .6) calc(50% - var(--hy) * .6) / 260% 260% no-repeat;
+    }
+
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      z-index: 2;
+      display: flex;
+      gap: 10px;
+      transform: translateX(-50%);
+    }
+
+    .notice {
+      position: fixed;
+      left: 50%;
+      bottom: 66px;
+      z-index: 2;
+      width: max-content;
+      max-width: calc(100% - 32px);
+      padding: 8px 12px;
+      border: 1px solid #30353e;
+      border-radius: 6px;
+      background: #191c22;
+      color: #eceef1;
+      font: 400 .76rem/1.4 ui-monospace, monospace;
+      text-align: center;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    .reset[aria-pressed="true"] {
+      color: var(--amber);
+      border-color: var(--amber)
+    }
+
+    .reset {
+      min-height: 36px;
+      white-space: nowrap;
+      padding: 8px 16px;
+      border: 1px solid #30353e;
+      border-radius: 999px;
+      background: rgba(25, 28, 34, .8);
+      color: var(--muted);
+      font: 500 .82rem ui-sans-serif, system-ui, sans-serif;
+      cursor: pointer;
+      transition: color .2s, border-color .2s;
+    }
+
+    .reset:hover {
+      color: var(--amber);
+      border-color: var(--amber)
+    }
+
+    .reset:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 2px
     }
 
     .floor {
@@ -193,203 +255,21 @@
       height: calc(var(--s) * .3);
       border-radius: 50%;
       background: radial-gradient(closest-side, rgba(0, 0, 0, .85), rgba(0, 0, 0, .4) 55%, transparent);
-      opacity: 0;
+      opacity: .75;
       pointer-events: none;
-    }
-
-    .halo, .pool {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      border-radius: 50%;
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .halo {
-      width: calc(var(--s) * 3.4);
-      height: calc(var(--s) * 3.4);
-      background: radial-gradient(closest-side, rgba(255, 150, 60, .24), rgba(255, 120, 40, .1) 45%, transparent);
-      transform: translate(-50%, -50%);
-    }
-
-    .pool {
-      width: calc(var(--s) * 2.6);
-      height: calc(var(--s) * .62);
-      background: radial-gradient(closest-side, rgba(255, 165, 80, .34), rgba(255, 130, 50, .12) 55%, transparent);
-    }
-
-    .notice {
-      position: absolute;
-      left: 50%;
-      bottom: 10px;
-      z-index: 2;
-      width: max-content;
-      max-width: calc(100% - 32px);
-      padding: 8px 12px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      background: var(--panel);
-      color: var(--ink);
-      font: 400 .76rem/1.4 "IBM Plex Mono", ui-monospace, monospace;
-      text-align: center;
-      transform: translateX(-50%);
-      pointer-events: none;
-    }
-
-    /* ---------- Joystick ---------- */
-    .joy-panel {
-      position: absolute;
-      right: 22px;
-      bottom: 14px;
-      display: grid;
-      justify-items: center;
-      gap: 6px;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity .25s, visibility .25s;
-    }
-
-    .joy-panel.on { opacity: 1; visibility: visible }
-
-    .joy-label {
-      color: var(--muted);
-      font: 400 .68rem "IBM Plex Mono", ui-monospace, monospace;
-    }
-
-    .joystick {
-      position: relative;
-      width: 92px;
-      height: 92px;
-      border: 1px solid var(--line);
-      border-radius: 50%;
-      background: var(--panel);
-      cursor: grab;
-      touch-action: none;
-    }
-
-    .joystick:active { cursor: grabbing }
-
-    .stick {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 36px;
-      height: 36px;
-      margin: -18px 0 0 -18px;
-      border-radius: 50%;
-      background: var(--amber);
-      pointer-events: none;
-    }
-
-    @media (max-width: 760px), (max-height: 560px) {
-      .joy-panel { display: none } /* the cube itself is the drag target here */
-    }
-
-    /* ---------- Control bar ---------- */
-    .bar {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px 18px;
-      padding: 12px 22px 16px;
-      border-top: 1px solid var(--line);
-      background: var(--panel);
-    }
-
-    button {
-      min-height: 38px;
-      padding: 0 16px;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      color: var(--ink);
-      background: transparent;
-      font: 500 .9rem "Space Grotesk", sans-serif;
-      cursor: pointer;
-    }
-
-    button:hover:not(:disabled) { border-color: var(--muted) }
-    button:disabled { opacity: .4; cursor: default }
-
-    #toggle {
-      min-width: 150px;
-      border-color: var(--amber);
-      color: var(--amber-ink);
-      background: var(--amber);
-      font-weight: 700;
-    }
-
-    #toggle:hover { filter: brightness(1.08) }
-
-    label {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--muted);
-      font: 400 .78rem "IBM Plex Mono", ui-monospace, monospace;
-      cursor: pointer;
-    }
-
-    input { accent-color: var(--amber); margin: 0 }
-    input[type=range] { width: clamp(110px, 20vw, 220px); cursor: pointer }
-
-    :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px }
-
-    .hint {
-      color: var(--muted);
-      font: 400 .72rem "IBM Plex Mono", ui-monospace, monospace;
-    }
-
-    @media (max-width: 900px) { .hint { display: none } }
-
-    @media (pointer: coarse) {
-      label { min-height: 40px }
-      input[type=checkbox] { width: 20px; height: 20px }
-    }
-
-    @media (max-height: 480px) {
-      .sub, #foldLabel { display: none }
-      header { padding-top: 8px }
-      .bar { gap: 2px 12px; padding: 4px 12px }
-      button { min-height: 32px }
-      label { min-height: 32px }
     }
   </style>
 </head>
 
 <body>
-  <header>
-    <h1>From paper net to cube</h1>
-    <p class="sub">Six photos, flat on the table, folded along their scored seams.</p>
-  </header>
-
-  <section class="stage" id="stage" aria-label="Photo net that folds into a rotatable cube">
-    <div class="halo" id="halo"></div>
-    <div class="pool" id="pool"></div>
+  <main class="stage" id="stage" aria-label="Spinning photo cube. Drag to turn it.">
     <div class="floor" id="floor"></div>
     <div class="rig" id="rig"></div>
-    <div class="notice" id="notice" role="status" hidden></div>
-    <aside class="joy-panel" id="joyPanel">
-      <div class="joystick" id="joystick" role="img" aria-label="Joystick: push to keep the cube turning">
-        <div class="stick" id="stick"></div>
-      </div>
-      <div class="joy-label">push to turn</div>
-    </aside>
-  </section>
-
-  <div class="bar">
-    <button id="toggle" type="button" aria-pressed="false">Fold into cube</button>
-    <label id="foldLabel">Fold <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Fold amount"></label>
-    <label><input id="spin" type="checkbox"> Spin</label>
-    <label><input id="candle" type="checkbox" checked> Candle</label>
-    <label><input id="auto" type="checkbox"> Auto-fold</label>
-    <label><input id="cyclePhotos" type="checkbox"> Cycle photos</label>
-    <label id="tiltLabel"><input id="tilt" type="checkbox"> Phone tilt</label>
-    <button id="resetView" type="button" disabled>Reset view</button>
-    <span class="hint" id="hint"></span>
+  </main>
+  <div class="notice" id="notice" role="status" hidden></div>
+  <div class="controls">
+    <button class="reset" id="tilt" type="button" aria-pressed="false" hidden>Phone tilt</button>
+    <button class="reset" id="reset" type="button" title="Reset view (R)">Reset view</button>
   </div>
 
   <script>
@@ -403,18 +283,14 @@
        `focus` is the CSS object-position used when a photo isn't square.
        `also` lists extra files shown before the numbered ones.
 
-       The net is laid out as:     [A]
-                               [B] [C] [D] [F]
-                                   [E]
-       The B-C-D-F strip wraps around the cube, so every photo stays upright both
-       flat and folded. A becomes the top and E the bottom. */
+       Faces: a top, b left, c front, d right, e bottom, f back. */
     const PHOTOS = {
-      a: { name: 'all',      focus: 'center 24%', also: ['all.png'] },
-      b: { name: 'astro',    focus: 'center 24%' },
-      c: { name: 'benjamin', focus: 'center 24%' },
-      d: { name: 'jenny',    focus: 'center 24%' },
-      e: { name: 'katie',    focus: 'center 24%' },
-      f: { name: 'lily',     focus: 'center 24%' }
+      a: {name: 'all', focus: 'center 24%', also: ['all.png']},
+      b: {name: 'astro', focus: 'center 24%'},
+      c: {name: 'benjamin', focus: 'center 24%'},
+      d: {name: 'jenny', focus: 'center 24%'},
+      e: {name: 'katie', focus: 'center 24%'},
+      f: {name: 'lily', focus: 'center 24%'}
     };
     const PHOTO_EXT = 'png';
     const PHOTO_STEP_MS = 1400;   // one face changes each step, so each set moves about every 7-8 s
@@ -422,54 +298,46 @@
     const PHOTO_MAX = 99;
 
     /* ---------- Tunables ---------- */
-    const FOLD_SECONDS = 3;
-    const HOME_RX = -24, HOME_RY = 38;   // resting view of the finished cube, degrees
+    // Starting view: A (the group photo) square to the viewer, tipped back by HOME_TILT
+    // degrees so a sliver of the face above it shows. 0 = dead-on, no other face visible.
+    const HOME_TILT = 8;
+    const HOME_RX = -90 - HOME_TILT, HOME_RY = 0;   // degrees
+    const RESET_SECONDS = .8;
+    // After a drag or flick comes to rest, ease the face nearest the viewer square-on and upright.
+    const AUTO_STRAIGHTEN = true;
+    const STRAIGHTEN_BELOW = .35;        // rad/s: a flick slower than this hands over to straightening
+    // On load, the cube peeks upward once, showing the upright side photos are a swipe up away.
+    const PEEK = true, PEEK_DELAY_MS = 1200, PEEK_DEG = 24, PEEK_SECONDS = 1.6;
     const PERSPECTIVE = 4.5;             // viewing distance in cube edges; matches .stage in the CSS
-    const CUBE_FRACTION = .42;           // cube edge as a fraction of the stage's short side
-    const SPIN_SPEED = .45;              // rad/s
-    const JOY_SPEED = 2.2;               // rad/s at full stick
-    const FRICTION = 2.6;                // how fast a flicked cube slows down
-    const CYCLE_HOLD_FOLDED = 5000, CYCLE_HOLD_FLAT = 1800; // ms
+    const CUBE_FRACTION = .42;           // cube edge as a fraction of the window's short side
+    const SPIN_SPEED = 0;              // rad/s around the vertical axis
+    const SETTLE = 1.6;                  // how fast a flicked cube eases back to its spin
+    const DRAG_SPEED = 2.4;              // radians per cube-width dragged
     const TILT_GAIN = 1.5;               // cube degrees per degree of phone movement
     const TILT_FOLLOW = false;           // false: phone orbits a cube fixed in space; true: cube turns with the phone
     const TILT_SMOOTHING = 14;           // higher reacts faster, lower is calmer
-    const CANDLE_BRIGHTNESS = .4;         // 0.5 is a dim night-light, 1.3 is a bright lantern
-    const CANDLE_FADE_SECONDS = .9;      // how long the flame takes to catch or go out
-    // How brightly the flame reaches each face, and where its hot spot sits (% across, % down).
-    // The flame burns low in the middle, so the bottom face sits in the candle's own shadow.
-    const CANDLE_FACES = {
-      a: { level: .85, x: 50, y: 50 },
-      b: { level: 1, x: 50, y: 60 },
-      c: { level: 1, x: 50, y: 60 },
-      d: { level: 1, x: 50, y: 60 },
-      f: { level: 1, x: 50, y: 60 },
-      e: { level: .45, x: 50, y: 50 }
-    };
-
-    // When each hinge moves, as a window of overall fold progress.
-    const HINGES = {
-      b: [.02, .38],
-      d: [.10, .46],
-      f: [.24, .60],
-      e: [.46, .80],
-      a: [.56, .94]
-    };
 
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const $ = id => document.getElementById(id);
-    const stage = $('stage'), rig = $('rig'), floor = $('floor'), toggle = $('toggle'), scrub = $('scrub');
-    const spinBox = $('spin'), autoBox = $('auto'), resetBtn = $('resetView'), hint = $('hint');
-    const candleBox = $('candle'), halo = $('halo'), pool = $('pool');
-    const cycleBox = $('cyclePhotos'), tiltBox = $('tilt'), tiltLabel = $('tiltLabel'), notice = $('notice');
-    const joyPanel = $('joyPanel'), joystick = $('joystick'), stick = $('stick');
+    const stage = document.getElementById('stage');
+    const rig = document.getElementById('rig');
+    const floor = document.getElementById('floor');
 
-    /* ---------- Build the net ---------- */
+    /* ---------- Build the cube ----------
+       Each face sits on its side of the cube, turned so every photo is upright when
+       the cube is in its starting pose. */
+    // normal points out of the face; u and v are the face's own right and down, used to slide the gloss.
+    const PLACEMENT = {
+      c: {rot: '', normal: [0, 0, 1], u: [1, 0, 0], v: [0, 1, 0]},
+      d: {rot: 'rotateY(90deg)', normal: [1, 0, 0], u: [0, 0, -1], v: [0, 1, 0]},
+      f: {rot: 'rotateY(180deg)', normal: [0, 0, -1], u: [-1, 0, 0], v: [0, 1, 0]},
+      b: {rot: 'rotateY(-90deg)', normal: [-1, 0, 0], u: [0, 0, 1], v: [0, 1, 0]},
+      a: {rot: 'rotateX(90deg)', normal: [0, -1, 0], u: [1, 0, 0], v: [0, 0, 1]},
+      e: {rot: 'rotateX(-90deg)', normal: [0, 1, 0], u: [1, 0, 0], v: [0, 0, -1]}
+    };
     const parts = {};
-    function buildFace(id, parent, hingeClass) {
+    for (const id in PLACEMENT) {
       const face = document.createElement('div');
-      face.className = 'face ' + hingeClass;
-      const skin = document.createElement('div');
-      skin.className = 'skin';
+      face.className = 'face';
       // Two stacked images, so a new photo can fade in over the current one.
       const imgs = [0, 1].map(() => {
         const img = document.createElement('img');
@@ -485,32 +353,19 @@
       const name = document.createElement('span');
       name.textContent = `${PHOTOS[id].name}01.${PHOTO_EXT}`;
       missing.append(letter, name);
+      const photo = document.createElement('div');
+      photo.className = 'photo';
+      photo.append(...imgs);
+      const rim = document.createElement('div');
+      rim.className = 'rim';
       const shade = document.createElement('div');
       shade.className = 'shade';
-      const [tint, hot, rim] = ['tint', 'hot', 'rim'].map(cls => {
-        const layer = document.createElement('div');
-        layer.className = cls;
-        return layer;
-      });
-      const spot = CANDLE_FACES[id];
-      hot.style.background = `radial-gradient(circle at ${(spot.x + 25) / 1.5}% ${(spot.y + 25) / 1.5}%, ` +
-        'rgba(255,196,120,.8) 0, rgba(255,140,50,.32) 22%, rgba(255,110,30,0) 46%)';
-      const score = document.createElement('div');
-      score.className = 'score';
-      skin.append(...imgs, missing, shade, tint, hot, rim, score);
-      const paper = document.createElement('div');
-      paper.className = 'paper';
-      face.append(skin, paper);
-      parent.append(face);
-      parts[id] = { face, skin, paper, imgs, shade, tint, hot, rim, score, front: 0, facing: null };
-      return face;
+      const gloss = document.createElement('div');
+      gloss.className = 'gloss';
+      face.append(photo, missing, rim, shade, gloss);
+      rig.append(face);
+      parts[id] = {face, imgs, shade, gloss, front: 0, shown: null};
     }
-    const centerFace = buildFace('c', rig, 'root');
-    buildFace('a', centerFace, 'h-top');
-    buildFace('e', centerFace, 'h-bottom');
-    buildFace('b', centerFace, 'h-left');
-    const rightFace = buildFace('d', centerFace, 'h-right');
-    buildFace('f', rightFace, 'h-right');
 
     /* ---------- Quaternions: free rotation with no gimbal lock ---------- */
     const qMul = (a, b) => [
@@ -528,6 +383,14 @@
       const l = Math.hypot(...q);
       return q.map(v => v / l);
     };
+    function qMatrix(q) { // rows of the 3x3 rotation matrix
+      const [w, x, y, z] = q;
+      return [
+        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]
+      ];
+    }
     function qSlerp(a, b, t) {
       let dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
       const sign = dot < 0 ? -1 : 1;
@@ -537,190 +400,25 @@
       const wa = Math.sin((1 - t) * theta) / s, wb = sign * Math.sin(t * theta) / s;
       return a.map((v, i) => wa * v + wb * b[i]);
     }
-    function qMatrix(q) { // rows of the 3x3 rotation matrix
-      const [w, x, y, z] = q;
-      return [
-        [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
-        [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
-        [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]
-      ];
-    }
     const RAD = Math.PI / 180;
-    const Q_FLAT = [1, 0, 0, 0];
     const Q_HOME = qMul(qAxis(1, 0, 0, HOME_RX * RAD), qAxis(0, 1, 0, HOME_RY * RAD));
 
     /* ---------- State ---------- */
-    let S = 240, flatScale = .6;
-    let p = 0, goal = 0;                 // fold progress and where it is heading
-    let q = Q_HOME;                      // orientation of the finished cube
-    let vx = 0, vy = 0;                  // leftover angular velocity from a flick
-    let joyX = 0, joyY = 0;
-    let scrubbing = false, dragging = false, reset = null;
-    let raf = 0, last = 0, cycleTimer = 0;
-    let tilt = Q_FLAT, tiltTarget = Q_FLAT;  // extra rotation from moving the phone
+    let S = 240;
+    let q = Q_HOME;
+    let reset = null;                    // {from, to, t} while easing to a set view (home or straightened)
+    let loose = false;                   // set by a drag; straightening happens once it slows down
+    let peek = null;                     // {t} during the on-load hint
+    let touched = false;                 // any interaction cancels the pending hint
+    const Q_ID = [1, 0, 0, 0];
+    let tilt = Q_ID, tiltTarget = Q_ID;  // extra rotation from moving the phone
     let tiltOn = false, tiltRef = null, tiltSeen = false;
-    let lit = 1, glowShown = -1;          // candle level 0-1, and the glow last drawn
+    const SPIN = REDUCED ? 0 : SPIN_SPEED;
+    let vx = 0, vy = SPIN;               // angular velocity about the screen's X and Y axes, rad/s
+    let dragging = false;
 
     const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
     const mix = (a, b, t) => a + (b - a) * t;
-    const easeHinge = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    const easePose = t => .5 - .5 * Math.cos(Math.PI * t);
-    const hinge = id => easeHinge(clamp((p - HINGES[id][0]) / (HINGES[id][1] - HINGES[id][0])));
-
-    /* ---------- Layout ---------- */
-    function layout() {
-      const W = stage.clientWidth, H = stage.clientHeight, pad = 18;
-      const flatEdge = Math.min((W - 2 * pad) / 4, (H - 2 * pad) / 3); // net is 4 faces wide, 3 tall
-      S = Math.round(Math.max(Math.min(W, H) * CUBE_FRACTION, flatEdge));
-      flatScale = flatEdge / S;
-      document.documentElement.style.setProperty('--s', S + 'px');
-      render();
-    }
-
-    /* ---------- Draw one frame ---------- */
-    const LIGHT = (() => {
-      const v = [-.25, -.5, .83], l = Math.hypot(...v);
-      return v.map(n => n / l);
-    })();
-
-    function render() {
-      const pose = easePose(p);
-      const m = qMatrix(qSlerp(Q_FLAT, qMul(tilt, q), pose));
-
-      // Pivot glides from the middle of the flat net to the middle of the cube,
-      // so the net starts centered and the cube always turns about its own center.
-      // Scale holds until the top and bottom flaps start closing, or they'd run off the stage.
-      const px = mix(S / 2, 0, pose), pz = mix(0, -S / 2, pose);
-      const k = mix(flatScale, 1, easePose(clamp((p - .5) / .5))) * (1 - .1 * Math.sin(Math.PI * p));
-      rig.style.transform =
-        `scale3d(${k},${k},${k}) matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1) translate3d(${-px}px,0,${-pz}px)`;
-
-      const fb = hinge('b'), fd = hinge('d'), ff = hinge('f'), fe = hinge('e'), fa = hinge('a');
-      parts.a.face.style.transform = `rotateX(${90 * fa}deg)`;
-      parts.e.face.style.transform = `rotateX(${-90 * fe}deg)`;
-      parts.b.face.style.transform = `rotateY(${-90 * fb}deg)`;
-      parts.d.face.style.transform = `rotateY(${90 * fd}deg)`;
-      parts.f.face.style.transform = `rotateY(${90 * ff}deg)`;
-      parts.a.score.style.opacity = 1 - fa;
-      parts.e.score.style.opacity = 1 - fe;
-      parts.b.score.style.opacity = 1 - fb;
-      parts.d.score.style.opacity = 1 - fd;
-      parts.f.score.style.opacity = 1 - ff;
-
-      // Light each face by the way it points; a flat sheet stays unshaded.
-      const h = Math.PI / 2;
-      const normals = {
-        c: [0, 0, 1],
-        a: [0, -Math.sin(h * fa), Math.cos(h * fa)],
-        e: [0, Math.sin(h * fe), Math.cos(h * fe)],
-        b: [-Math.sin(h * fb), 0, Math.cos(h * fb)],
-        d: [Math.sin(h * fd), 0, Math.cos(h * fd)],
-        f: [Math.sin(h * (fd + ff)), 0, Math.cos(h * (fd + ff))]
-      };
-      // Where each face's center sits in the net, used below to find what the viewer can see.
-      const half = S / 2, sinF = Math.sin(h * fd), cosF = Math.cos(h * fd);
-      const centers = {
-        c: [0, 0, 0],
-        a: [0, -half - half * Math.cos(h * fa), -half * Math.sin(h * fa)],
-        e: [0, half + half * Math.cos(h * fe), -half * Math.sin(h * fe)],
-        b: [-half - half * Math.cos(h * fb), 0, -half * Math.sin(h * fb)],
-        d: [half + half * cosF, 0, -half * sinF],
-        f: [half + S * cosF + half * Math.cos(h * (fd + ff)), 0, -S * sinF - half * Math.sin(h * (fd + ff))]
-      };
-      const camera = S * PERSPECTIVE, closed = p === 1;
-
-      // The candle only shows once the last flap is nearly shut, and fades as it opens.
-      const sealed = clamp((p - .88) / .12);
-      const glow = lit * sealed * sealed;
-      drawCandle(glow);
-
-      for (const id in normals) {
-        const n = normals[id], part = parts[id];
-        const nx = m[0][0] * n[0] + m[0][1] * n[1] + m[0][2] * n[2];
-        const ny = m[1][0] * n[0] + m[1][1] * n[1] + m[1][2] * n[2];
-        const nz = m[2][0] * n[0] + m[2][1] * n[1] + m[2][2] * n[2];
-        // Light from inside fills in the shadow side, so outside shading eases off as it glows.
-        part.shade.style.opacity = (clamp((LIGHT[2] - (LIGHT[0] * nx + LIGHT[1] * ny + LIGHT[2] * nz)) / 1.3) * .42 * (1 - .55 * glow)).toFixed(3);
-
-        // backface-visibility can't be relied on here: in Safari it hides the .skin layer but
-        // not a fading photo inside it, which then paints over the cube from behind. So hide
-        // any photo facing away from the viewer directly. The papers are out of sight once closed.
-        const c = centers[id], x = c[0] - px, y = c[1], z = c[2] - pz;
-        const wx = k * (m[0][0] * x + m[0][1] * y + m[0][2] * z);
-        const wy = k * (m[1][0] * x + m[1][1] * y + m[1][2] * z);
-        const wz = k * (m[2][0] * x + m[2][1] * y + m[2][2] * z);
-        const facing = nx * -wx + ny * -wy + nz * (camera - wz) > 0;
-        const state = (facing ? 1 : 0) + (closed ? 2 : 0);
-        if (part.facing !== state) {
-          part.facing = state;
-          part.skin.style.visibility = facing ? 'visible' : 'hidden';
-          part.paper.style.visibility = closed ? 'hidden' : 'visible';
-        }
-      }
-
-      // Soft shadow on an imaginary floor, as wide as the cube's footprint.
-      const footprint = Math.abs(m[0][0]) + Math.abs(m[0][1]) + Math.abs(m[0][2]);
-      floor.style.opacity = (clamp((pose - .35) / .65) * .75).toFixed(3);
-      floor.style.transform = `translate(-50%,-50%) translateY(${S * 1.1}px) scale(${(footprint * 1.05).toFixed(3)},1)`;
-      pool.style.transform = `translate(-50%,-50%) translateY(${S * 1.1}px) scale(${(footprint * .7).toFixed(3)},1)`;
-    }
-
-    /* ---------- Candle ----------
-       Smooth random noise gives the flame a natural, never-repeating flicker: a slow breath,
-       a quicker shimmer, a fast dance, and now and then a draught that makes it dip. */
-    function hash(n) {
-      const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-      return x - Math.floor(x);
-    }
-    function noise(t) { // smooth, -1 to 1
-      const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f);
-      return mix(hash(i), hash(i + 1), u) * 2 - 1;
-    }
-    function flame(t) {
-      if (REDUCED) return .9;
-      let v = .86 + .06 * noise(t * 1.6) + .05 * noise(t * 5.3 + 20) + .025 * noise(t * 13 + 40);
-      const draught = noise(t * .33 + 90);
-      if (draught > .55) v -= (draught - .55) * .7;
-      return clamp(v, .55, 1);
-    }
-
-    function drawCandle(glow) {
-      if (glow === 0 && glowShown === 0) return; // nothing to change while it stays dark
-      glowShown = glow;
-      const t = performance.now() / 1000, power = glow * CANDLE_BRIGHTNESS;
-      const sway = REDUCED ? 0 : noise(t * .9 + 7), lift = REDUCED ? 0 : noise(t * 1.3 + 61);
-      const f = flame(t);
-      for (const id in CANDLE_FACES) {
-        const part = parts[id], level = power * CANDLE_FACES[id].level;
-        // Each face sees the flame a little differently, so they don't flicker in lockstep.
-        const own = REDUCED ? 1 : 1 + .05 * noise(t * 3.1 + id.charCodeAt(0) * 3);
-        const v = level * f * own;
-        part.tint.style.opacity = clamp(v * .85).toFixed(3);
-        part.hot.style.opacity = clamp(v * .9).toFixed(3);
-        part.rim.style.opacity = clamp(v * .8).toFixed(3);
-        part.hot.style.transform = `translate(${(sway * 3).toFixed(2)}%,${(lift * 2).toFixed(2)}%)`;
-      }
-      halo.style.opacity = clamp(power * f).toFixed(3);
-      pool.style.opacity = clamp(power * (.75 + .25 * f)).toFixed(3);
-    }
-
-    /* ---------- Main loop: only runs while something is moving ---------- */
-    const folded = () => p === 1;
-    const spinning = () => !REDUCED && (spinBox.checked || autoBox.checked) && folded() && !dragging;
-    const tiltMoving = () => {
-      if (!tiltOn || p === 0) return false;
-      return Math.abs(tilt[0] * tiltTarget[0] + tilt[1] * tiltTarget[1] + tilt[2] * tiltTarget[2] + tilt[3] * tiltTarget[3]) < .999999;
-    };
-    const candleTarget = () => candleBox.checked ? 1 : 0;
-    const flickering = () => lit !== candleTarget() || (lit > 0 && p > .88 && !REDUCED);
-    const moving = () => p !== goal || reset || flickering() || Math.abs(vx) + Math.abs(vy) > .002 || joyX || joyY || spinning() || tiltMoving();
-
-    function wake() {
-      if (!raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(frame);
-      }
-    }
 
     function turn(ax, ay) { // rotate about the screen's own X and Y axes
       // q sits underneath the phone's rotation, so convert the turn into its frame.
@@ -730,136 +428,182 @@
       q = qNorm(q);
     }
 
+    /* ---------- Layout ---------- */
+    function layout() {
+      S = Math.round(Math.min(innerWidth, innerHeight) * CUBE_FRACTION);
+      document.documentElement.style.setProperty('--s', S + 'px');
+      for (const id in PLACEMENT) parts[id].face.style.transform = `${PLACEMENT[id].rot} translateZ(${S / 2}px)`;
+      render();
+    }
+
+    /* ---------- Draw one frame ---------- */
+    const LIGHT = (() => {
+      const v = [-.25, -.5, .83], l = Math.hypot(...v);
+      return v.map(n => n / l);
+    })();
+    // Halfway between the light and the viewer: a face pointing this way catches the strongest glint.
+    const GLINT = (() => {
+      const v = [LIGHT[0], LIGHT[1], LIGHT[2] + 1], l = Math.hypot(...v);
+      return v.map(n => n / l);
+    })();
+    const apply = (m, v) => [
+      m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
+      m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+      m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2]
+    ];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+    function render() {
+      const m = qMatrix(qMul(tilt, q));
+      rig.style.transform =
+        `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1)`;
+
+      const camera = S * PERSPECTIVE, half = S / 2;
+      for (const id in PLACEMENT) {
+        const n = PLACEMENT[id].normal, part = parts[id];
+        const nx = m[0][0] * n[0] + m[0][1] * n[1] + m[0][2] * n[2];
+        const ny = m[1][0] * n[0] + m[1][1] * n[1] + m[1][2] * n[2];
+        const nz = m[2][0] * n[0] + m[2][1] * n[1] + m[2][2] * n[2];
+        // Light each face by the way it points.
+        part.shade.style.opacity = (clamp((LIGHT[2] - (LIGHT[0] * nx + LIGHT[1] * ny + LIGHT[2] * nz)) / 1.3) * .42).toFixed(3);
+
+        // backface-visibility can't be relied on: in Safari a fading photo inside a face can
+        // still paint over the cube from behind. So hide any face that points away directly.
+        const facing = nx * -(nx * half) + ny * -(ny * half) + nz * (camera - nz * half) > 0;
+        if (part.shown !== facing) {
+          part.shown = facing;
+          part.face.style.visibility = facing ? 'visible' : 'hidden';
+        }
+
+        // Gloss: brighter as the face turns toward the glint, sliding toward the light's side.
+        if (facing) {
+          const g = part.gloss.style;
+          const spec = Math.pow(Math.max(0, nx * GLINT[0] + ny * GLINT[1] + nz * GLINT[2]), 10);
+          g.setProperty('--spec', spec.toFixed(3));
+          g.setProperty('--hx', (dot(GLINT, apply(m, PLACEMENT[id].u)) * 75).toFixed(1) + '%');
+          g.setProperty('--hy', (dot(GLINT, apply(m, PLACEMENT[id].v)) * 75).toFixed(1) + '%');
+        }
+      }
+
+      // Soft shadow on an imaginary floor, as wide as the cube's footprint.
+      const footprint = Math.abs(m[0][0]) + Math.abs(m[0][1]) + Math.abs(m[0][2]);
+      floor.style.transform = `translate(-50%,-50%) translateY(${S * 1.1}px) scale(${(footprint * 1.05).toFixed(3)},1)`;
+    }
+
+    /* ---------- Main loop ----------
+       The cube always drifts back to a gentle spin. A flick sets it turning faster or
+       another way, and it eases back. */
+    let raf = 0, last = 0;
+    const settled = () => Math.abs(vx) + Math.abs(vy - SPIN) < .002;
+
+    function wake() {
+      if (!raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(frame);
+      }
+    }
+
     function frame(now) {
       raf = 0;
       const dt = Math.min(.05, (now - last) / 1000);
       last = now;
-
-      if (p !== goal && !scrubbing) {
-        const step = dt / (REDUCED ? .01 : FOLD_SECONDS);
-        p = goal > p ? Math.min(goal, p + step) : Math.max(goal, p - step);
-        if (p === goal) arrived();
-      }
-
-      if (folded() && !dragging) {
-        if (reset) {
-          reset.t = Math.min(1, reset.t + dt / (REDUCED ? .01 : .7));
-          q = qSlerp(reset.from, Q_HOME, easePose(reset.t));
+      if (!dragging) {
+        if (peek) {
+          peek.t = Math.min(1, peek.t + dt / PEEK_SECONDS);
+          const a = PEEK_DEG * RAD * (.5 - .5 * Math.cos(2 * Math.PI * peek.t));
+          q = qMul(qAxis(1, 0, 0, a), Q_HOME);
+          if (peek.t === 1) {peek = null; q = Q_HOME;}
+        } else if (reset) {
+          reset.t = Math.min(1, reset.t + dt / (REDUCED ? .01 : RESET_SECONDS));
+          q = qSlerp(reset.from, reset.to, .5 - .5 * Math.cos(Math.PI * reset.t));
           if (reset.t === 1) reset = null;
+        } else if (loose && AUTO_STRAIGHTEN && SPIN === 0 && Math.abs(vx) + Math.abs(vy) < STRAIGHTEN_BELOW) {
+          loose = false;
+          vx = vy = 0;
+          straighten();
         } else {
           turn(vx * dt, vy * dt);
-          const decay = Math.exp(-FRICTION * dt);
-          vx *= decay;
-          vy *= decay;
-          if (joyX || joyY) turn(-joyY * JOY_SPEED * dt, joyX * JOY_SPEED * dt);
-          if (spinning()) turn(0, SPIN_SPEED * dt);
+          const k = Math.exp(-SETTLE * dt);
+          vx *= k;
+          vy = SPIN + (vy - SPIN) * k;
+          if (REDUCED && settled()) vx = vy = 0;
         }
       }
-
-      if (lit !== candleTarget()) {
-        const step = dt / (REDUCED ? .01 : CANDLE_FADE_SECONDS);
-        lit = candleTarget() ? Math.min(1, lit + step) : Math.max(0, lit - step);
-      }
-
       if (tiltMoving()) tilt = qNorm(qSlerp(tilt, tiltTarget, 1 - Math.exp(-TILT_SMOOTHING * dt)));
-
-      syncUI();
       render();
-      if (moving()) raf = requestAnimationFrame(frame);
+      if (tiltMoving() || (!dragging && (peek || reset || loose || !(SPIN === 0 && settled())))) raf = requestAnimationFrame(frame);
     }
 
-    function arrived() {
-      if (p === 0) { // back to flat: the next fold lands on the resting view
-        q = Q_HOME;
-        vx = vy = 0;
-        reset = null;
-        tilt = tiltTarget = Q_FLAT;
-        tiltRef = null;
-      }
-      clearTimeout(cycleTimer);
-      if (autoBox.checked && !scrubbing) {
-        cycleTimer = setTimeout(() => {
-          if (autoBox.checked) setGoal(p === 1 ? 0 : 1);
-        }, p === 1 ? CYCLE_HOLD_FOLDED : CYCLE_HOLD_FLAT);
-      }
-    }
-
-    function setGoal(value) {
-      goal = value;
-      clearTimeout(cycleTimer);
-      syncUI();
-      wake();
-    }
-
-    function syncUI() {
-      const toCube = goal < .5;
-      const label = toCube ? 'Fold into cube' : 'Unfold to flat';
-      if (toggle.textContent !== label) toggle.textContent = label;
-      toggle.setAttribute('aria-pressed', String(!toCube));
-      if (!scrubbing) scrub.value = Math.round(p * 1000);
-      const ready = folded();
-      stage.classList.toggle('can-rotate', ready);
-      joyPanel.classList.toggle('on', ready);
-      resetBtn.disabled = !ready;
-      const text = ready ? 'drag cube · arrows turn · R reset · L candle' : 'F or space folds';
-      if (hint.textContent !== text) hint.textContent = text;
-    }
-
-    /* ---------- Controls ---------- */
-    function stopAuto() {
-      autoBox.checked = false;
-      clearTimeout(cycleTimer);
-    }
-
-    function toggleFold() {
-      stopAuto();
-      setGoal(goal >= .5 ? 0 : 1);
-    }
-
-    function resetCube() {
-      if (!folded()) return;
-      spinBox.checked = false;
-      vx = vy = 0;
+    function resetView() {
+      touched = true;
+      peek = null;
+      loose = false;
+      vx = 0;
+      vy = SPIN;
       bakeTilt(); // the phone's current position becomes the new center
-      reset = { from: q, t: 0 };
+      reset = {from: q, to: Q_HOME, t: 0};
       wake();
     }
 
-    toggle.addEventListener('click', toggleFold);
-    resetBtn.addEventListener('click', resetCube);
-    spinBox.addEventListener('change', wake);
-    candleBox.addEventListener('change', wake);
-
-    autoBox.addEventListener('change', () => {
-      clearTimeout(cycleTimer);
-      if (autoBox.checked) {
-        if (p === 1 || p === 0) arrived();
-        if (p === 0) setGoal(1); // start straight away rather than holding flat first
-        else if (p !== 1) setGoal(goal >= .5 ? 1 : 0);
+    /* ---------- Straighten: nearest face square-on and upright ---------- */
+    function qFromMatrix(m) { // inverse of qMatrix
+      const t = m[0][0] + m[1][1] + m[2][2];
+      let w, x, y, z;
+      if (t > 0) {
+        const s = Math.sqrt(t + 1) * 2;
+        w = s / 4; x = (m[2][1] - m[1][2]) / s; y = (m[0][2] - m[2][0]) / s; z = (m[1][0] - m[0][1]) / s;
+      } else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) {
+        const s = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2;
+        w = (m[2][1] - m[1][2]) / s; x = s / 4; y = (m[0][1] + m[1][0]) / s; z = (m[0][2] + m[2][0]) / s;
+      } else if (m[1][1] > m[2][2]) {
+        const s = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2;
+        w = (m[0][2] - m[2][0]) / s; x = (m[0][1] + m[1][0]) / s; y = s / 4; z = (m[1][2] + m[2][1]) / s;
+      } else {
+        const s = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2;
+        w = (m[1][0] - m[0][1]) / s; x = (m[0][2] + m[2][0]) / s; y = (m[1][2] + m[2][1]) / s; z = s / 4;
       }
+      return qNorm([w, x, y, z]);
+    }
+
+    // For each face, the pose that puts it square to the viewer with its photo upright,
+    // tipped back by HOME_TILT like the starting view. Face A's is exactly Q_HOME.
+    const UPRIGHT = {};
+    for (const id in PLACEMENT) {
+      const {u, v, normal} = PLACEMENT[id];
+      UPRIGHT[id] = qNorm(qMul(qAxis(1, 0, 0, -HOME_TILT * RAD), qFromMatrix([u, v, normal])));
+    }
+
+    function straighten() {
+      const m = qMatrix(q);
+      let best = null, most = -2;
+      for (const id in PLACEMENT) {
+        const z = dot(m[2], PLACEMENT[id].normal); // how directly this face points at the viewer
+        if (z > most) {most = z; best = id;}
+      }
+      const to = UPRIGHT[best];
+      if (Math.abs(q[0] * to[0] + q[1] * to[1] + q[2] * to[2] + q[3] * to[3]) > .99999) return;
+      reset = {from: q, to, t: 0};
       wake();
+    }
+
+    if (PEEK && !REDUCED) setTimeout(() => {
+      if (!touched) {peek = {t: 0}; wake();}
+    }, PEEK_DELAY_MS);
+    document.getElementById('reset').addEventListener('click', resetView);
+    document.addEventListener('keydown', e => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key.toLowerCase() === 'r') resetView();
     });
 
-    scrub.addEventListener('pointerdown', () => { scrubbing = true; stopAuto(); });
-    scrub.addEventListener('input', () => {
-      stopAuto();
-      p = goal = scrub.value / 1000;
-      if (p === 0) arrived();
-      syncUI();
-      render();
-    });
-    // On window, because the pointer may be released well off the slider.
-    const endScrub = () => { scrubbing = false; };
-    window.addEventListener('pointerup', endScrub);
-    window.addEventListener('pointercancel', endScrub);
-
-    /* Drag anywhere on the stage to turn the finished cube, then let go to flick it. */
-    let lastX = 0, lastY = 0, lastMove = 0;
+    /* ---------- Drag with mouse or finger, then let go to flick ---------- */
+    let lastX = 0, lastY = 0, lastMove = 0, dvx = 0, dvy = 0;
     stage.addEventListener('pointerdown', e => {
-      if (!folded() || e.target.closest('.joy-panel')) return;
+      if (e.button > 0) return;
       dragging = true;
+      touched = true;
+      peek = null;
       reset = null;
-      vx = vy = 0;
+      dvx = dvy = 0;
       lastX = e.clientX;
       lastY = e.clientY;
       lastMove = e.timeStamp;
@@ -868,12 +612,12 @@
     });
     stage.addEventListener('pointermove', e => {
       if (!dragging) return;
-      const perPixel = 2.4 / S;
+      const perPixel = DRAG_SPEED / S;
       const ax = -(e.clientY - lastY) * perPixel, ay = (e.clientX - lastX) * perPixel;
       const dt = Math.max(.004, (e.timeStamp - lastMove) / 1000);
       turn(ax, ay);
-      vx = mix(vx, ax / dt, .35);
-      vy = mix(vy, ay / dt, .35);
+      dvx = mix(dvx, ax / dt, .35);
+      dvy = mix(dvy, ay / dt, .35);
       lastX = e.clientX;
       lastY = e.clientY;
       lastMove = e.timeStamp;
@@ -883,77 +627,21 @@
       if (!dragging) return;
       dragging = false;
       stage.classList.remove('dragging');
-      if (REDUCED || e.timeStamp - lastMove > 80) vx = vy = 0; // held still before letting go
-      vx = clamp(vx, -9, 9);
-      vy = clamp(vy, -9, 9);
+      if (REDUCED || e.timeStamp - lastMove > 80) dvx = dvy = 0; // held still before letting go
+      vx = clamp(dvx, -9, 9);
+      vy = clamp(dvy, -9, 9);
+      loose = true;
       wake();
     }
     stage.addEventListener('pointerup', endDrag);
     stage.addEventListener('pointercancel', endDrag);
-
-    /* Joystick: stick position sets rotation speed, and it springs back to center. */
-    let joyActive = false;
-    function joyMove(e) {
-      const r = joystick.getBoundingClientRect(), radius = r.width / 2 - 14;
-      let dx = (e.clientX - r.left - r.width / 2) / radius;
-      let dy = (e.clientY - r.top - r.height / 2) / radius;
-      const len = Math.hypot(dx, dy);
-      if (len > 1) { dx /= len; dy /= len; }
-      joyX = dx;
-      joyY = dy;
-      stick.style.transform = `translate(${dx * radius}px,${dy * radius}px)`;
-      wake();
-    }
-    joystick.addEventListener('pointerdown', e => {
-      if (!folded()) return;
-      joyActive = true;
-      reset = null;
-      joystick.setPointerCapture(e.pointerId);
-      joyMove(e);
-    });
-    joystick.addEventListener('pointermove', e => { if (joyActive) joyMove(e); });
-    function joyEnd() {
-      joyActive = false;
-      joyX = joyY = 0;
-      stick.style.transform = '';
-    }
-    joystick.addEventListener('pointerup', joyEnd);
-    joystick.addEventListener('pointercancel', joyEnd);
-
-    document.addEventListener('keydown', e => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const onControl = e.target.closest('button, input');
-      const key = e.key.toLowerCase();
-      if (key === 'f') { toggleFold(); return; }
-      if (key === 'r') { resetCube(); return; }
-      if (key === 'l') { candleBox.checked = !candleBox.checked; wake(); return; }
-      if (key === ' ' && !onControl) { e.preventDefault(); toggleFold(); return; }
-      if (!folded() || e.target.matches('input[type=range]')) return;
-      const nudge = { arrowleft: [0, -1.4], arrowright: [0, 1.4], arrowup: [-1.4, 0], arrowdown: [1.4, 0] }[key];
-      if (nudge) {
-        e.preventDefault();
-        reset = null;
-        vx += nudge[0];
-        vy += nudge[1];
-        wake();
-      }
-    });
-
-    /* ---------- Notices ---------- */
-    let noticeTimer = 0;
-    function say(text, ms = 6000) {
-      notice.textContent = text;
-      notice.hidden = false;
-      clearTimeout(noticeTimer);
-      noticeTimer = setTimeout(() => { notice.hidden = true; }, ms);
-    }
 
     /* ---------- Photo sets ----------
        A web page can't list a folder, so each set is found by trying the next number.
        Files load one at a time as they are needed, which keeps a phone's memory free. */
     const FACE_ORDER = ['c', 'd', 'f', 'b', 'a', 'e']; // the order faces take their turn
     const sets = {};
-    for (const id in PHOTOS) sets[id] = { files: [], cur: -1, tried: 0, misses: 0, done: false, busy: false };
+    for (const id in PHOTOS) sets[id] = {files: [], cur: -1, tried: 0, misses: 0, done: false, busy: false};
 
     function candidate(id, n) {
       const also = PHOTOS[id].also || [];
@@ -967,7 +655,7 @@
       return new Promise(resolve => {
         img.onload = () => {
           // Decode before the fade so the swap never stutters.
-          const ready = img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+          const ready = img.decode ? img.decode().catch(() => { }) : Promise.resolve();
           ready.then(() => resolve(true));
         };
         img.onerror = () => resolve(false);
@@ -979,7 +667,7 @@
       const set = sets[id];
       while (!set.done) {
         const src = candidate(id, set.tried++);
-        if (!src) { set.done = true; break; }
+        if (!src) {set.done = true; break;}
         if (await loadInto(img, src)) {
           set.files.push(src);
           set.cur = set.files.length - 1;
@@ -1002,40 +690,51 @@
         back.style.zIndex = 2;
         front.style.zIndex = 1;
         back.classList.add('shown');
-        part.skin.classList.remove('no-photo');
+        part.face.classList.remove('no-photo');
         part.front = 1 - part.front;
         // Hide the old photo once it's covered, ready to be the next one in.
-        setTimeout(() => { if (part.imgs[part.front] !== front) front.classList.remove('shown'); }, 1100);
+        setTimeout(() => {if (part.imgs[part.front] !== front) front.classList.remove('shown');}, 1100);
       } else if (!set.files.length) {
-        part.skin.classList.add('no-photo');
+        part.face.classList.add('no-photo');
       }
       set.busy = false;
     }
 
     const canChange = id => !sets[id].done || sets[id].files.length > 1;
-    let photoTimer = 0, photoTurn = 0;
-    function photoStep() {
+    let photoTurn = 0;
+    const photoTimer = setInterval(() => {
       if (document.hidden) return;
       for (let i = 0; i < FACE_ORDER.length; i++) {
         const id = FACE_ORDER[photoTurn++ % FACE_ORDER.length];
-        if (canChange(id)) { nextPhoto(id); return; }
+        if (canChange(id)) {nextPhoto(id); return;}
       }
-      clearInterval(photoTimer);
-      cycleBox.checked = false;
-      say(`No face has a second photo yet. Add files such as astro02.${PHOTO_EXT} and astro03.${PHOTO_EXT}.`);
+      clearInterval(photoTimer); // every face has a single photo, so there's nothing to cycle
+    }, PHOTO_STEP_MS);
+
+    for (const id in PHOTOS) nextPhoto(id);
+
+    /* ---------- Notices ---------- */
+    const notice = document.getElementById('notice');
+    let noticeTimer = 0;
+    function say(text, ms = 9000) {
+      notice.textContent = text;
+      notice.hidden = false;
+      clearTimeout(noticeTimer);
+      noticeTimer = setTimeout(() => {notice.hidden = true;}, ms);
     }
-    cycleBox.addEventListener('change', () => {
-      clearInterval(photoTimer);
-      if (cycleBox.checked) {
-        photoStep();
-        photoTimer = setInterval(photoStep, PHOTO_STEP_MS);
-      }
-    });
 
     /* ---------- Phone tilt ----------
        deviceorientation reports the phone's attitude as alpha, beta and gamma. Those become a
        quaternion, and the change since a reference attitude becomes an extra rotation of the
-       cube, so drag, spin and reset all keep working underneath it. */
+       cube, so drag, flick and reset all keep working underneath it. */
+    const tiltBtn = document.getElementById('tilt');
+
+    function tiltMoving() {
+      if (!tiltOn) return false;
+      const d = tilt[0] * tiltTarget[0] + tilt[1] * tiltTarget[1] + tilt[2] * tiltTarget[2] + tilt[3] * tiltTarget[3];
+      return Math.abs(d) < .999999;
+    }
+
     const screenAngle = () => {
       if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle;
       return window.orientation || 0; // older iOS
@@ -1052,7 +751,7 @@
     function scaleRotation(d, gain) {
       const w = clamp(d[0], -1, 1), angle = 2 * Math.acos(Math.abs(w));
       const len = Math.hypot(d[1], d[2], d[3]);
-      if (len < 1e-6) return Q_FLAT;
+      if (len < 1e-6) return Q_ID;
       const sign = w < 0 ? -1 : 1;
       return qAxis(sign * d[1] / len, sign * d[2] / len, sign * d[3] / len, angle * gain);
     }
@@ -1061,12 +760,7 @@
       if (e.beta === null || e.beta === undefined) return;
       tiltSeen = true;
       const now = phoneAttitude(e);
-      if (!tiltRef || p === 0) { // while flat, the reference just follows the phone
-        tiltRef = now;
-        if (p === 0) tilt = Q_FLAT;
-        tiltTarget = tilt;
-        return;
-      }
+      if (!tiltRef) {tiltRef = now; return;}
       let delta = qMul(qConj(now), tiltRef);
       if (TILT_FOLLOW) delta = qConj(delta);
       const scaled = scaleRotation(delta, TILT_GAIN);
@@ -1077,13 +771,17 @@
 
     function bakeTilt() { // absorb the current tilt into q and start again from this attitude
       q = qNorm(qMul(tilt, q));
-      tilt = tiltTarget = Q_FLAT;
+      tilt = tiltTarget = Q_ID;
       tiltRef = null;
+    }
+
+    function setTiltUI(on) {
+      tiltBtn.setAttribute('aria-pressed', String(on));
     }
 
     async function enableTilt() {
       if (!window.isSecureContext) {
-        say('Phone tilt needs an https:// page. Phones block motion sensors on file:// and plain http://.', 9000);
+        say('Phone tilt needs an https:// page. Phones block motion sensors on file:// and plain http://.');
         return false;
       }
       if (typeof DeviceOrientationEvent.requestPermission === 'function') { // iPhone and iPad
@@ -1094,7 +792,7 @@
           answer = 'error';
         }
         if (answer !== 'granted') {
-          say('Motion access was not granted. To ask again, close this Safari tab, reopen the page and try once more.', 9000);
+          say('Motion access was not granted. To ask again, close this Safari tab, reopen the page and try once more.');
           return false;
         }
       }
@@ -1105,8 +803,7 @@
       setTimeout(() => {
         if (tiltOn && !tiltSeen) {
           disableTilt();
-          tiltBox.checked = false;
-          say('No motion data is reaching this page, so phone tilt is off.', 9000);
+          say('No motion data is reaching this page, so phone tilt is off.');
         }
       }, 2000);
       return true;
@@ -1116,30 +813,26 @@
       window.removeEventListener('deviceorientation', onOrientation);
       tiltOn = false;
       bakeTilt();
+      setTiltUI(false);
+      render();
     }
 
-    if (!('DeviceOrientationEvent' in window) || !matchMedia('(pointer: coarse)').matches) tiltLabel.hidden = true;
+    if ('DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches) tiltBtn.hidden = false;
 
     // On click, because iOS only shows its permission prompt from a direct tap.
-    tiltBox.addEventListener('click', async () => {
-      if (tiltBox.checked) {
-        tiltBox.checked = await enableTilt();
-      } else {
-        disableTilt();
-        render();
-      }
+    tiltBtn.addEventListener('click', async () => {
+      if (tiltOn) disableTilt();
+      else setTiltUI(await enableTilt());
     });
 
     // Turning the phone sideways changes the axes, so start from the new attitude.
-    const onScreenTurn = () => { if (tiltOn) { bakeTilt(); render(); } };
+    const onScreenTurn = () => {if (tiltOn) {bakeTilt(); render();} };
     if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', onScreenTurn);
     else window.addEventListener('orientationchange', onScreenTurn);
 
-    for (const id in PHOTOS) nextPhoto(id);
-
-    new ResizeObserver(layout).observe(stage);
+    addEventListener('resize', layout);
     layout();
-    syncUI();
+    wake();
   </script>
 </body>
 
