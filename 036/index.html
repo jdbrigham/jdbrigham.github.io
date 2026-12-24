@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Photo Cube</title>
+  <title>Photo Cube with flip board</title>
   <style>
     :root {
       --bg: #101216;
@@ -85,6 +85,18 @@
       background: #2a2e36;
     }
 
+    /* One print = a photo and its caption, faded in and out together. */
+    .print {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .print.shown {
+      opacity: 1
+    }
+
     .face img {
       position: absolute;
       inset: 0;
@@ -92,12 +104,61 @@
       height: 100%;
       object-fit: cover;
       display: block;
-      opacity: 0;
-      transition: opacity 1s ease;
     }
 
-    .face img.shown {
-      opacity: 1
+    /* ---------- Captions ----------
+       Name on the left, date on the right, across the top of each print.
+       Default: white type over a soft dark fade on the photo itself.
+       <body class="caption-band">: a cream strip above the photo, like a labelled print,
+       so the caption never covers a face (the photo gives up a little height). */
+    .caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: .6em;
+      padding: calc(var(--s) * .045) calc(var(--s) * .06) calc(var(--s) * .09);
+      background: linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .25) 60%, rgba(0, 0, 0, 0));
+      color: #fff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .caption .who {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font: 600 calc(var(--s) * .072) / 1.1 ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: .01em;
+    }
+
+    .caption .when {
+      flex: none;
+      font: 500 calc(var(--s) * .056) / 1.1 ui-monospace, monospace;
+      opacity: .9;
+    }
+
+    .caption:empty,
+    .caption.off {
+      display: none
+    }
+
+    .caption-band .caption {
+      height: calc(var(--s) * .14);
+      align-items: center;
+      padding: 0 calc(var(--s) * .06);
+      background: #efe9dc;
+      color: #2b2620;
+      text-shadow: none;
+    }
+
+    .caption-band .print img {
+      top: calc(var(--s) * .14);
+      height: calc(100% - var(--s) * .14);
     }
 
     .missing {
@@ -116,7 +177,7 @@
       font: 700 calc(var(--s) * .3) / 1 ui-sans-serif, system-ui, sans-serif;
     }
 
-    .face.no-photo img {
+    .face.no-photo .print {
       display: none
     }
 
@@ -224,6 +285,108 @@
       border-color: var(--amber)
     }
 
+    /* ---------- Date rollers ----------
+       Sits in the dark space above the cube, like the early iPhone date picker: each
+       piece of information is on its own drum, rolling under a faint band. The name
+       is on top, with month and year below.
+       Nothing between .wheel and .item may set overflow, opacity or filter (flattens 3D). */
+    .board {
+      position: fixed;
+      left: 50%;
+      top: max(10px, calc(50% - var(--s) * .62));
+      z-index: 1;
+      display: grid;
+      justify-items: center;
+      gap: calc(var(--h) * .25);
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      /* Height of one row: as big as the space above the cube allows (the two lines
+         are about 6.9 rows tall), up to a sixth of the cube's size. */
+      --h: min(calc(var(--s) * .16), calc((50vh - var(--s) * .62 - 14px) / 6.9));
+      --h: min(calc(var(--s) * .16), calc((50dvh - var(--s) * .62 - 14px) / 6.9));
+      --r: calc(var(--h) * 2.836);      /* drum radius for 20deg per row: h / (2 tan 10deg) */
+      color: #f4f5f7;
+      font: 400 calc(var(--h) * .62) / var(--h) ui-sans-serif, -apple-system, system-ui, sans-serif;
+    }
+
+    /* Name on its own line; month and year side by side below it. */
+    .board-row {
+      position: relative;
+      display: flex;
+      gap: calc(var(--h) * .9);
+      padding: 0 calc(var(--h) * .6);
+    }
+
+    .board-row.name-row {
+      font-size: calc(var(--h) * .74);
+      font-weight: 500;
+    }
+
+    /* Faint selection band behind the middle entry of each line. */
+    .board-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(50% - var(--h) / 2);
+      height: var(--h);
+      border-radius: calc(var(--h) * .22);
+      background: rgba(255, 255, 255, .07);
+    }
+
+    .wheel {
+      position: relative;
+      height: calc(var(--h) * 3.2);
+      overflow: hidden;
+      perspective: calc(var(--r) * 5);
+      /* Entries fade out as the drum curves away, over whatever is behind. */
+      -webkit-mask-image: linear-gradient(transparent, #000 38%, #000 62%, transparent);
+      mask-image: linear-gradient(transparent, #000 38%, #000 62%, transparent);
+    }
+
+    .wheel.year .item {
+      font-variant-numeric: tabular-nums
+    }
+
+    /* Invisible copy of every entry, stacked, so the wheel is as wide as its widest one. */
+    .sizer {
+      height: 0;
+      visibility: hidden;
+      white-space: nowrap;
+    }
+
+    .drum {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 0;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+    }
+
+    .item {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(var(--h) / -2);
+      height: var(--h);
+      text-align: center;
+      white-space: nowrap;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
     .reset {
       min-height: 36px;
       white-space: nowrap;
@@ -266,6 +429,8 @@
     <div class="floor" id="floor"></div>
     <div class="rig" id="rig"></div>
   </main>
+  <div class="board" id="board" aria-hidden="true"></div>
+  <div class="sr-only" id="boardText" aria-live="polite"></div>
   <div class="notice" id="notice" role="status" hidden></div>
   <div class="controls">
     <button class="reset" id="tilt" type="button" aria-pressed="false" hidden>Phone tilt</button>
@@ -283,15 +448,90 @@
        `focus` is the CSS object-position used when a photo isn't square.
        `also` lists extra files shown before the numbered ones.
 
+       `label` is the name shown across the top of that face's photos.
+
        Faces: a top, b left, c front, d right, e bottom, f back. */
     const PHOTOS = {
-      a: {name: 'all', focus: 'center 24%', also: ['all.png']},
-      b: {name: 'astro', focus: 'center 24%'},
-      c: {name: 'benjamin', focus: 'center 24%'},
-      d: {name: 'jenny', focus: 'center 24%'},
-      e: {name: 'katie', focus: 'center 24%'},
-      f: {name: 'lily', focus: 'center 24%'}
+      a: {name: 'all', label: 'Everyone', focus: 'center 24%', also: ['all.png']},
+      b: {name: 'astro', label: 'Astro', focus: 'center 24%'},
+      c: {name: 'benjamin', label: 'Benjamin', focus: 'center 24%'},
+      d: {name: 'jenny', label: 'Jenny', focus: 'center 24%'},
+      e: {name: 'katie', label: 'Katie', focus: 'center 24%'},
+      f: {name: 'lily', label: 'Lily', focus: 'center 24%'}
     };
+
+    /* ---------- Dates ----------
+       One line per photo file, written however you want it to read: '2014', 'Jun 2014',
+       'Summer 2014', 'c. 1998'. A photo with no line here shows just the name. */
+    const DATES = {
+   'all.png' : 'April 2014',
+    'astro01.png' : 'February 2010',
+    'astro02.png' : 'August 2010',
+    'astro03.png' : 'December 2012',
+    'astro04.png' : 'April 2013',
+    'astro05.png' : 'May 2013',
+    'astro06.png' : 'August 2013',
+    'astro07.png' : 'August 2014',
+    'astro08.png' : 'April 2018',
+    'astro09.png' : 'August 2018',
+    'astro10.png' : 'October 2023',
+    'benjamin01.png' : 'July 1999',
+    'benjamin02.png' : 'May 2005',
+    'benjamin03.png' : 'August 2006',
+    'benjamin04.png' : 'August 2011',
+    'benjamin05.png' : 'December 2012',
+    'benjamin06.png' : 'August 2014',
+    'benjamin07.png' : 'June 2015',
+    'benjamin08.png' : 'May 2021',
+    'benjamin09.png' : 'August 2022',
+    'benjamin10.png' : 'November 2022',
+    'jenny01.png' : 'July 2008',
+    'jenny02.png' : 'June 2009',
+    'jenny03.png' : 'August 2015',
+    'jenny04.png' : ' ',
+    'jenny05.png' : ' ',
+    'jenny06.png' : ' ',
+    'jenny07.png' : ' ',
+    'jenny08.png' : ' ',
+    'jenny09.png' : 'February 2023',
+    'jenny10.png' : ' ',
+    'katie01.png' : 'January 2005',
+    'katie02.png' : 'December 2009',
+    'katie03.png' : 'April 2012',
+    'katie04.png' : 'November 2013',
+    'katie05.png' : ' ',
+    'katie06.png' : ' ',
+    'katie07.png' : 'August 2021',
+    'katie08.png' : 'November 2022',
+    'katie09.png' : 'December  2023',
+    'katie10.png' : ' ',
+    'lily01.png' : 'April 2005',
+    'lily02.png' : 'August 2006',
+    'lily03.png' : 'September 2008',
+    'lily04.png' : 'December  2008',
+    'lily05.png' : 'September 2011',
+    'lily06.png' : 'May 2018',
+    'lily07.png' : 'October 2019',
+    'lily08.png' : 'June 2023',
+    'lily09.png' : 'June 2023',
+    'lily10.png' : 'November 2022'
+    };
+
+    const SHOW_NAMES = true;      // false shows dates only
+    const SHOW_DATES = true;      // false shows names only
+    const CAPTIONS_ON_PHOTO = false;  // true also prints the name and date across each photo
+
+    /* ---------- Date rollers ---------- */
+    const ROLL_MS = 500;          // base roll time; longer rolls add ROLL_PER_ROW_MS per row
+    const ROLL_PER_ROW_MS = 45;
+    const ROLL_MAX_MS = 1500;
+    const ROLL_STAGGER_MS = 90;   // month starts this long after the name, year after the month
+    const FOCUS_MIN = .92;        // how squarely a face must point at you before the rollers switch to it
+    const YEAR_PAD = 3;           // extra years on the year drum either side of your earliest and latest
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+      'August', 'September', 'October', 'November', 'December'];
+    const BLANK = '—';            // shown when a photo has no month or year
+
     const PHOTO_EXT = 'png';
     const PHOTO_STEP_MS = 1400;   // one face changes each step, so each set moves about every 7-8 s
     const PHOTO_MISS_LIMIT = 3;   // consecutive missing numbers that mark the end of a set
@@ -338,13 +578,21 @@
     for (const id in PLACEMENT) {
       const face = document.createElement('div');
       face.className = 'face';
-      // Two stacked images, so a new photo can fade in over the current one.
-      const imgs = [0, 1].map(() => {
+      // Two stacked prints, so a new photo and its caption can fade in over the current one.
+      const imgs = [], caps = [];
+      const prints = [0, 1].map(() => {
+        const print = document.createElement('div');
+        print.className = 'print';
         const img = document.createElement('img');
         img.alt = '';
         img.draggable = false;
         img.style.objectPosition = PHOTOS[id].focus;
-        return img;
+        const cap = document.createElement('div');
+        cap.className = 'caption';
+        print.append(img, cap);
+        imgs.push(img);
+        caps.push(cap);
+        return print;
       });
       const missing = document.createElement('div');
       missing.className = 'missing';
@@ -355,7 +603,7 @@
       missing.append(letter, name);
       const photo = document.createElement('div');
       photo.className = 'photo';
-      photo.append(...imgs);
+      photo.append(...prints);
       const rim = document.createElement('div');
       rim.className = 'rim';
       const shade = document.createElement('div');
@@ -364,7 +612,7 @@
       gloss.className = 'gloss';
       face.append(photo, missing, rim, shade, gloss);
       rig.append(face);
-      parts[id] = {face, imgs, shade, gloss, front: 0, shown: null};
+      parts[id] = {face, imgs, caps, prints, shade, gloss, front: 0, shown: null};
     }
 
     /* ---------- Quaternions: free rotation with no gimbal lock ---------- */
@@ -459,11 +707,13 @@
         `matrix3d(${m[0][0]},${m[1][0]},${m[2][0]},0,${m[0][1]},${m[1][1]},${m[2][1]},0,${m[0][2]},${m[1][2]},${m[2][2]},0,0,0,0,1)`;
 
       const camera = S * PERSPECTIVE, half = S / 2;
+      let bestId = null, bestZ = -2;
       for (const id in PLACEMENT) {
         const n = PLACEMENT[id].normal, part = parts[id];
         const nx = m[0][0] * n[0] + m[0][1] * n[1] + m[0][2] * n[2];
         const ny = m[1][0] * n[0] + m[1][1] * n[1] + m[1][2] * n[2];
         const nz = m[2][0] * n[0] + m[2][1] * n[1] + m[2][2] * n[2];
+        if (nz > bestZ) {bestZ = nz; bestId = id;}
         // Light each face by the way it points.
         part.shade.style.opacity = (clamp((LIGHT[2] - (LIGHT[0] * nx + LIGHT[1] * ny + LIGHT[2] * nz)) / 1.3) * .42).toFixed(3);
 
@@ -484,6 +734,9 @@
           g.setProperty('--hy', (dot(GLINT, apply(m, PLACEMENT[id].v)) * 75).toFixed(1) + '%');
         }
       }
+
+      // The face square to the viewer gets the board.
+      if (bestZ > FOCUS_MIN && bestId !== focusId) {focusId = bestId; showBoard(bestId);}
 
       // Soft shadow on an imaginary floor, as wide as the cube's footprint.
       const footprint = Math.abs(m[0][0]) + Math.abs(m[0][1]) + Math.abs(m[0][2]);
@@ -681,19 +934,38 @@
       return loadInto(img, set.files[set.cur]);
     }
 
+    function setCaption(cap, id, file) {
+      if (!CAPTIONS_ON_PHOTO) return;
+      const who = SHOW_NAMES ? PHOTOS[id].label || '' : '';
+      const when = SHOW_DATES ? DATES[file] || '' : '';
+      cap.replaceChildren();
+      if (!who && !when) return; // :empty hides the strip
+      const a = document.createElement('span');
+      a.className = 'who';
+      a.textContent = who;
+      const b = document.createElement('span');
+      b.className = 'when';
+      b.textContent = when;
+      cap.append(a, b);
+    }
+
     async function nextPhoto(id) {
       const set = sets[id], part = parts[id];
       if (set.busy) return;
       set.busy = true;
-      const back = part.imgs[1 - part.front], front = part.imgs[part.front];
-      if (await fetchNext(id, back)) {
+      const b = 1 - part.front;
+      const back = part.prints[b], front = part.prints[part.front];
+      if (await fetchNext(id, part.imgs[b])) {
+        setCaption(part.caps[b], id, set.files[set.cur]);
         back.style.zIndex = 2;
         front.style.zIndex = 1;
         back.classList.add('shown');
         part.face.classList.remove('no-photo');
-        part.front = 1 - part.front;
-        // Hide the old photo once it's covered, ready to be the next one in.
-        setTimeout(() => {if (part.imgs[part.front] !== front) front.classList.remove('shown');}, 1100);
+        part.file = set.files[set.cur];
+        if (id === focusId) showBoard(id);
+        part.front = b;
+        // Hide the old print once it's covered, ready to be the next one in.
+        setTimeout(() => {if (part.prints[part.front] !== front) front.classList.remove('shown');}, 1100);
       } else if (!set.files.length) {
         part.face.classList.add('no-photo');
       }
@@ -829,6 +1101,120 @@
     const onScreenTurn = () => {if (tiltOn) {bakeTilt(); render();} };
     if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', onScreenTurn);
     else window.addEventListener('orientationchange', onScreenTurn);
+
+    /* ---------- Date rollers ---------- */
+    let focusId = null;
+
+    // Reads '2015', 'Jun 2015', 'June 2015', 'Summer 2015' and the like into a month and a year.
+    function parseDate(text) {
+      text = text || '';
+      const y = text.match(/\b(1[89]|20)\d{2}\b/);
+      const mi = MONTHS.findIndex(m => new RegExp('\\b' + m.slice(0, 3), 'i').test(text));
+      return {month: mi < 0 ? BLANK : MONTHS[mi], year: y ? y[0] : BLANK};
+    }
+
+    function yearRange() {
+      const ys = Object.values(DATES).map(d => +parseDate(d).year).filter(Boolean);
+      const now = new Date().getFullYear();
+      const lo = ys.length ? Math.min(...ys) - YEAR_PAD : now - 30, hi = ys.length ? Math.max(...ys) + YEAR_PAD : now;
+      return Array.from({length: hi - lo + 1}, (_, i) => String(lo + i));
+    }
+
+    const boardEl = document.getElementById('board');
+    function makeRow(kind) {
+      const row = document.createElement('div');
+      row.className = 'board-row ' + kind;
+      boardEl.append(row);
+      return row;
+    }
+
+    function makeWheel(kind, entries, row) {
+      const el = document.createElement('div');
+      el.className = 'wheel ' + kind;
+      const sizer = document.createElement('div');
+      sizer.className = 'sizer';
+      const drum = document.createElement('div');
+      drum.className = 'drum';
+      // Pushed back by its radius so the selected row is drawn at true size, not magnified.
+      drum.style.transform = 'translateZ(calc(var(--r) * -1))';
+      const items = entries.map(text => {
+        const s = document.createElement('div');
+        s.textContent = text;
+        sizer.append(s);
+        const item = document.createElement('div');
+        item.className = 'item';
+        item.textContent = text;
+        item.style.visibility = 'hidden';
+        drum.append(item);
+        return item;
+      });
+      el.append(sizer, drum);
+      row.append(el);
+      const wheel = {el, drum, items, entries, pos: 0, at: 0, raf: 0, shown: new Set()};
+      place(wheel);
+      return wheel;
+    }
+
+    // Only the rows near the band are on the drum at any moment; each sits at 20deg per row
+    // from the current position. Placing them this way lets a drum hold any number of entries
+    // without rows meeting round the back.
+    function place(wheel) {
+      const near = new Set();
+      const lo = Math.max(0, Math.floor(wheel.pos - 5)), hi = Math.min(wheel.items.length - 1, Math.ceil(wheel.pos + 5));
+      for (let i = lo; i <= hi; i++) {
+        const d = i - wheel.pos;
+        if (Math.abs(d) > 4.6) continue;
+        near.add(i);
+        const item = wheel.items[i];
+        item.style.transform = `rotateX(${(-20 * d).toFixed(2)}deg) translateZ(var(--r))`;
+        if (!wheel.shown.has(i)) item.style.visibility = 'visible';
+      }
+      for (const i of wheel.shown) if (!near.has(i)) wheel.items[i].style.visibility = 'hidden';
+      wheel.shown = near;
+    }
+
+    function roll(wheel, index, delay) {
+      if (index < 0) index = 0;
+      cancelAnimationFrame(wheel.raf);
+      const from = wheel.pos, rows = index - from;
+      wheel.at = index;
+      if (!rows) return;
+      if (REDUCED) {wheel.pos = index; place(wheel); return;}
+      const ms = Math.min(ROLL_MAX_MS, ROLL_MS + ROLL_PER_ROW_MS * Math.abs(rows));
+      // Eases in, carries a little past the entry, then settles back, like a drum finding its detent.
+      const over = Math.sign(rows) * Math.min(.22, Math.abs(rows) * .08);
+      const start = performance.now() + delay;
+      const tick = now => {
+        const t = clamp((now - start) / ms);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const settle = t > .55 ? Math.sin(Math.PI * (t - .55) / .45) : 0;
+        wheel.pos = from + rows * eased + over * settle;
+        place(wheel);
+        if (t < 1) wheel.raf = requestAnimationFrame(tick);
+        else {wheel.pos = index; place(wheel);}
+      };
+      wheel.raf = requestAnimationFrame(tick);
+    }
+
+    const labels = Object.keys(PHOTOS).map(id => PHOTOS[id].label || '');
+    const wheels = {};
+    if (SHOW_NAMES) wheels.name = makeWheel('name', labels, makeRow('name-row'));
+    if (SHOW_DATES) {
+      const row = makeRow('date-row');
+      wheels.month = makeWheel('month', [BLANK, ...MONTHS], row);
+      wheels.year = makeWheel('year', [BLANK, ...yearRange()], row);
+    }
+
+    function showBoard(id) {
+      const name = PHOTOS[id].label || '';
+      const {month, year} = parseDate(DATES[parts[id].file]);
+      let t = 0;
+      if (wheels.name) {roll(wheels.name, wheels.name.entries.indexOf(name), t); t += ROLL_STAGGER_MS;}
+      if (wheels.month) {roll(wheels.month, wheels.month.entries.indexOf(month), t); t += ROLL_STAGGER_MS;}
+      if (wheels.year) roll(wheels.year, wheels.year.entries.indexOf(year), t);
+      const said = [SHOW_NAMES && name, SHOW_DATES && month !== BLANK && month, SHOW_DATES && year !== BLANK && year];
+      document.getElementById('boardText').textContent = said.filter(Boolean).join(' ');
+    }
 
     addEventListener('resize', layout);
     layout();
