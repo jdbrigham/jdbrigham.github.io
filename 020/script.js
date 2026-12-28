@@ -133,7 +133,21 @@ const exchanges = {
         ["Lily", "Katie"],
         ["Peter", "Googie"],
         ["Roblyn", "Ron"],
-        ["Ron", "Erica"]
+        ["Ron", "Erica"],
+    2026: [
+        ["Alison", "Benjamin"],
+        ["Astro", "Erica"],
+        ["Benjamin", "Roblyn"],
+        ["Erica", "Kate"],
+        ["Googie", "John"],
+        ["Jenny", "Peter"],
+        ["John", "Ron"],
+        ["Kate", "Googie"],
+        ["Katie", "Lily"],
+        ["Lily", "Jenny"],
+        ["Peter", "Katie"],
+        ["Roblyn", "Alison"],
+        ["Ron", "Astro"]
     ]
 
 };
