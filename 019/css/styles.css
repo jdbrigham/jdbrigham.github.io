@@ -14,7 +14,7 @@ body {
     padding: 20px;  /* Re-added padding for mobile */
 }
 
-/* Add a container wrapper to constrain both navigation and calendar */
+/* Add a container wrapper to constrain the calendar */
 .container {
     width: 100%;
     max-width: 540px;  /* Match your calendar-page max-width */
@@ -30,17 +30,6 @@ body {
     padding: 40px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     border: 24px solid lightblue;
-}
-
-.navigation {
-    background: white;
-    padding: 20px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;  /* Added */
 }
 
 button {
@@ -60,10 +49,6 @@ button:hover {
 button:disabled {
     background-color: #ccc;
     cursor: not-allowed;
-}
-
-.entry-info {
-    font-size: 14px;
 }
 
 .date-info {
@@ -158,25 +143,63 @@ button:disabled {
     display: none;
 }
 
-/* Mobile: the whole background becomes the calendar-border blue,
-   extending behind the iPhone notch / status bar */
+/* Mobile: the page background IS the blue border, so it runs edge to edge
+   on all four sides, including behind the notch and home indicator */
 @media (max-width: 600px) {
     html,
     body {
-        background-color: slategray;
+        background-color: lightblue;
     }
 
     body {
-        /* keep content clear of the notch and home indicator,
-           especially in landscape */
-        padding: max(16px, env(safe-area-inset-top))
-                 max(16px, env(safe-area-inset-right))
-                 max(16px, env(safe-area-inset-bottom))
-                 max(16px, env(safe-area-inset-left));
+        align-items: stretch;    /* let the white page fill the height */
+        min-height: 100vh;       /* fallback for older browsers */
+        min-height: 100dvh;      /* tracks Safari's collapsing toolbar */
+        /* thickness of the blue border, clear of the notch / home bar */
+        padding: max(20px, env(safe-area-inset-top))
+                 max(20px, env(safe-area-inset-right))
+                 max(20px, env(safe-area-inset-bottom))
+                 max(20px, env(safe-area-inset-left));
+    }
+
+    .container {
+        display: flex;
+        max-width: none;
     }
 
     .calendar-page {
-       /* border: none;        the background is the border now */
-       /* box-shadow: none;    shadow reads as a smudge on solid blue */
+        max-width: none;
+        min-width: 0;
+        aspect-ratio: auto;      /* fill the screen instead of 4:5 */
+        padding: 24px 20px;
+        border: none;            /* the background is the border now */
+        box-shadow: none;
+    }
+
+    /* Date block scales with the screen so "Wednesday" / "September" fit */
+    .date-info {
+        gap: 16px;
+        padding-bottom: 20px;
+    }
+
+    .right {
+        min-width: 0;
+        padding-left: 16px;
+    }
+
+    .date-number {
+        font-size: clamp(72px, 25vw, 110px);
+    }
+
+    .day-of-week,
+    .month,
+    .year {
+        font-size: clamp(17px, 5.6vw, 26px);
+    }
+
+    /* Images never push the page wider than the screen */
+    .calendar-page img {
+        max-width: 100%;
+        height: auto;
     }
 }
