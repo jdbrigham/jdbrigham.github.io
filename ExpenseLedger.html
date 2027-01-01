@@ -401,7 +401,7 @@
             const headers =
                 lines[0]
                     .split(",")
-                    .map(h => h.trim());
+                    .map(h => h.trim().replace(/\s+/g, ""));
 
             const historyRows =
                 lines
