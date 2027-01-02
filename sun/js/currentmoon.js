@@ -1,6 +1,6 @@
 let image;
     var pageImage = document.querySelector("img");
-var phase = document.querySelector("#phase");
+var phase = document.querySelector("#phase") || {}; // the page has no #phase caption right now
 var d = new Date();
     var dd = d.getDate();
     var mm = d.getMonth()+1;

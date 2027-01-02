@@ -10,50 +10,20 @@ function getMoonset(date, latitude, longitude) {
   return moonTimes.set;
 }
 
-let moonriseTime_boston = getMoonrise(today, lat_boston, long_boston);
-
-let moonsetTime_boston = getMoonset(today, lat_boston, long_boston);
-
-moonriseTime_boston = moonriseTime_boston.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-
-moonsetTime_boston = moonsetTime_boston.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-
-if (moonriseTime_boston) {
-//  console.log("Moonrise time:", moonriseTime_boston);
-  document.querySelector('#moonriseboston').innerHTML = moonriseTime_boston;
-} else {
-  console.log("Moon is always above or below the horizon on this day.");
+// Show a moonrise/moonset time. About twice a month the moon doesn't rise
+// (or doesn't set) on a given calendar day, so there is no time to show.
+function formatMoonTime(time) {
+  if (!time) return "none today";
+  return time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
-if (moonsetTime_boston) {
-//  console.log("Moonset time:", moonsetTime_boston);
-  document.querySelector('#moonsetboston').innerHTML = moonsetTime_boston;
-} else {
-  console.log("Moon is always above or below the horizon on this day.");
-}
+// Boston
+document.querySelector('#moonriseboston').innerHTML = formatMoonTime(getMoonrise(today, lat_boston, long_boston));
+document.querySelector('#moonsetboston').innerHTML = formatMoonTime(getMoonset(today, lat_boston, long_boston));
 
-//repeating for lake
-let moonriseTime_lake = getMoonrise(today, lat_lake, long_lake);
-
-let moonsetTime_lake = getMoonset(today, lat_lake, long_lake);
-
-moonriseTime_lake = moonriseTime_lake.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-
-moonsetTime_lake = moonsetTime_lake.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
-
-if (moonriseTime_lake) {
-//  console.log("Moonrise time:", moonriseTime_lake);
-  document.querySelector('#moonriselake').innerHTML = moonriseTime_lake;
-} else {
-  console.log("Moon is always above or below the horizon on this day.");
-}
-
-if (moonsetTime_lake) {
-//  console.log("Moonset time:", moonsetTime_lake);
-  document.querySelector('#moonsetlake').innerHTML = moonsetTime_lake;
-} else {
-  console.log("Moon is always above or below the horizon on this day.");
-}
+// the Lake
+document.querySelector('#moonriselake').innerHTML = formatMoonTime(getMoonrise(today, lat_lake, long_lake));
+document.querySelector('#moonsetlake').innerHTML = formatMoonTime(getMoonset(today, lat_lake, long_lake));
 
 let moonInfo = SunCalc.getMoonIllumination(today);
 
