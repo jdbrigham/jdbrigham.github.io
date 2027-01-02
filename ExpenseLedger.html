@@ -92,6 +92,7 @@
 
         .view-toggle {
             display: flex;
+            flex-wrap: wrap;
             justify-content: center;
             gap: 8px;
             margin: 12px 0 18px;
@@ -104,6 +105,10 @@
             padding: 10px 18px;
             border-radius: 999px;
             font-size: .9rem;
+        }
+
+        .view-toggle button {
+            cursor: pointer;
         }
 
         .view-toggle button.active {
@@ -313,6 +318,8 @@
 
             <div class="updated-date" id="updatedDate"></div>
             <div class="period-info" id="periodInfo"></div>
+
+            <div class="view-toggle" id="yearFilter"></div>
 
             <!-- <div class="view-toggle">
                 <button id="totalsBtn" class="active">Totals</button>
@@ -668,14 +675,77 @@
             container.innerHTML = html;
         }
 
+        let allRows = [];
+        let years = [];
+
+        function yearOf(row) {
+            return String(row.PayPeriod).slice(0, 4);
+        }
+
+        function renderYearFilter(selectedYear) {
+
+            const container =
+                document.getElementById("yearFilter");
+
+            container.innerHTML =
+                [...years, "All"]
+                    .map(year => `
+                        <button
+                            data-year="${year}"
+                            class="${year === selectedYear ? "active" : ""}"
+                        >${year}</button>
+                    `)
+                    .join("");
+
+            container
+                .querySelectorAll("button")
+                .forEach(button =>
+                    button.addEventListener(
+                        "click",
+                        () => selectYear(button.dataset.year)
+                    )
+                );
+        }
+
+        function selectYear(year) {
+
+            renderYearFilter(year);
+
+            const rows =
+                year === "All"
+                    ? allRows
+                    : allRows.filter(row => yearOf(row) === year);
+
+            renderDashboard(rows, year);
+        }
+
         async function init() {
 
-            const historyRows =
-                await loadCSV();
+            allRows =
+                (await loadCSV())
+                    .filter(row => row.PayPeriod);
 
-            if (!historyRows.length) {
+            if (!allRows.length) {
                 return;
             }
+
+            years =
+                [...new Set(allRows.map(yearOf))].sort();
+
+            // Default to the current year; until it has data,
+            // fall back to the most recent year that does.
+            const currentYear =
+                String(new Date().getFullYear());
+
+            const defaultYear =
+                years.includes(currentYear)
+                    ? currentYear
+                    : years[years.length - 1];
+
+            selectYear(defaultYear);
+        }
+
+        function renderDashboard(historyRows, year) {
 
             const categoryNames =
                 Object.keys(historyRows[0])
@@ -734,7 +804,8 @@
 
             document.getElementById("periodInfo")
                 .textContent =
-                `Totals for ${historyRows.length} Pay Periods`;
+                `Totals for ${historyRows.length} Pay Period${historyRows.length === 1 ? "" : "s"}` +
+                (year === "All" ? " · All Years" : ` in ${year}`);
 
             document.getElementById("availableAmount")
                 .textContent = money(available);
